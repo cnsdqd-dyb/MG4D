@@ -8,8 +8,8 @@
 <link rel="stylesheet" href="media/page.css">
 <link rel="icon" href="data:,">
 <script src="media/page.js" defer></script>
-<link rel="stylesheet" href="media/lab.css">
-<script src="media/lab.js" defer></script>
+<link rel="stylesheet" href="media/lab.css?v=grid1">
+<script src="media/lab.js?v=grid1" defer></script>
 </head>
 <body>
 <main>
@@ -22,28 +22,22 @@
 </header>
 <section id="lab">
 <h2>Motion in 3D</h2>
-<p>Follow a hand through a wave. The fingers move separately, while the sleeve follows the arm. Drag either view to explore the same motion at the level of <b>individual Gaussians</b> and <b>shared anchors</b>.</p>
-<div class="takes" aria-label="Choose a capture"></div>
-<div class="toolbar"><strong id="sceneTitle"></strong><div class="switch"><button id="trails" aria-pressed="true">Trails</button><button id="autoSpin" aria-pressed="false">Auto orbit</button><button id="homeCam">Reset view</button></div></div>
-<div class="duet" id="space"><figure><canvas width="760" height="640" tabindex="0" aria-label="Rotate Gaussian trajectories"></canvas><b>L1 <span>Gaussians</span></b></figure><figure><canvas width="760" height="640" tabindex="0" aria-label="Rotate anchor trajectories"></canvas><b>L2 <span>Anchors</span></b></figure><output>Loading 3D tracks…</output></div>
-<div class="transport" id="spacetime"><button aria-label="Play or pause motion">Ⅱ</button><input type="range" aria-label="Motion frame" min="0" max="100" value="0"><output></output><button aria-label="Zoom out">−</button><button aria-label="Zoom in">+</button></div>
-<figcaption>Drag to orbit · Shift + scroll to zoom · Double-click to reset. Colored trails trace selected moving regions. The right view shows weighted neighborhood centers.</figcaption>
-</section>
-<section id="race">
-<h2>The same frame or the same time?</h2>
-<p>Compare a held-out view at the <b>same frame</b> to judge detail. Then switch to <b>simulated time</b> to see how far each method gets on the same clock.</p>
-<div class="takes" aria-label="Choose a comparison sequence"></div>
-<div class="toolbar"><div class="switch" id="alignment"></div><div class="switch"><label for="against">Compare with</label><select id="against"></select></div></div>
-<div id="startup" hidden><label><input type="checkbox"> Include the first update</label></div>
-<div id="lane" class="comparison"></div>
-<div class="transport" id="clock"><button aria-label="Play or pause comparison">Ⅱ</button><input aria-label="Comparison position" type="range" min="0" max="1000" value="0"><output></output><button>Replay</button></div>
-<figcaption id="clockNote"></figcaption>
-<details><summary>All methods on this sequence</summary>
+<p>Follow the motion of individual Gaussians, then see what their anchors share. Each loop lasts three seconds at 1×. Drag a single view to look around it.</p>
+<div class="wallControls">
+<div class="switch" id="wallMode" aria-label="Viewing mode"></div>
+<div id="layerOptions"><div id="layers" class="switch" aria-label="Motion level"></div><label><input type="checkbox" id="alternate" checked> Alternate</label></div>
+<div id="peers" hidden><label for="against">Compare with</label><select id="against"></select><label id="startup" hidden><input type="checkbox" id="includeFirst"> Include first update</label></div>
+</div>
+<div class="wall" id="wall" data-mode="0" data-level="1"></div>
+<div class="transport" id="wallTime"><button id="wallPlay" aria-label="Play or pause motion">Ⅱ</button><input type="range" id="wallBar" min="0" max="89" value="0" aria-label="Position in the loop"><output id="wallCount"></output><button id="wallSpeed" aria-label="Change playback speed">1×</button><button id="orbitAll" aria-pressed="false">Auto orbit</button><button id="wallReset">Reset views</button></div>
+<figcaption id="wallHelp"></figcaption><div id="wallStatus" role="status" aria-live="polite"></div>
+<details id="bench"><summary>Compare all methods and inspect timings</summary>
+<div id="numbersBar"><label for="resultPick">Sequence</label><select id="resultPick"></select></div>
 <div class="overflow"><table><thead><tr><th>Method</th><th>Full PSNR ↑</th><th>FG PSNR ↑</th><th>Mean update ↓</th><th>Clip time ↓</th></tr></thead><tbody id="board"></tbody></table></div>
-<p>Each method starts from the same frame-zero model. We fit 12 views and evaluate the 13th at 640 × 640. K = 25 counts training views per frame. Learn2Splat batches up to four views, L-BFGS uses five views per step. Baselines use our streaming adapters. The timer covers the per-frame update on an RTX 4090, excluding image loading, evaluation and video playback. Runs used separate devices. The table includes the first update, which can include kernel compilation. Scores are computed before video compression over frames 1 through the end.</p>
-<p>The 3D preview interpolates sampled positions from a separate run with the same settings. The front view overlays tracks on the rendered sequence. Orbiting reveals 21,000 Gaussian centers with first-frame colors and 128 selected trajectories per level. The comparison uses the full rendered outputs.</p>
-</details>
-</section>
+<p>All methods start from the same frame-zero model. We fit 12 views and evaluate the 13th at 640 × 640. K = 25 counts training views per frame. Learn2Splat batches up to four views and L-BFGS uses five views per step. Baselines use our streaming adapters. The timer covers updates on an RTX 4090 and excludes image loading, evaluation and display. The table includes the first update, which can include compilation. PSNR is measured before video compression.</p>
+<p>Each sequence is sampled at 90 playback positions. Compare aligns the source frames. Simulated time advances both methods on the same measured clock within each tile, scaled to fit one loop. Each tile ends when its slower method finishes. The faster method holds its last result. By default the pair starts at frame 1. Select “Include first update” to start at initialization.</p>
+<p>Front views show rendered results. The colored paths show a subset of 128 Gaussian centers or 128 weighted anchor centers from a separate tracking run. Rotate to inspect 10,000 sampled centers with their initial colors. The recorded reference has a fixed camera.</p>
+</details></section>
 
 <section>
 <h2>Why share motion?</h2>
@@ -55,12 +49,13 @@
 
 <section id="fit">
 <h2>Fitting a moving shape</h2>
-<p>What happens when only a few points see a strong gradient? Both fits start from the same 3D points and track the same moving density. The two-level update lets a point borrow motion from its neighbors.</p>
-<div class="toolbar"><div class="switch" id="fitCases"></div><div class="switch" id="fitBudget"></div></div>
-<div class="duet" id="sculpt"><figure><canvas width="760" height="640" tabindex="0" aria-label="Independent fitting in 3D"></canvas><b>Independent</b><output></output></figure><figure><canvas width="760" height="640" tabindex="0" aria-label="Two-level fitting in 3D"></canvas><b>Two levels</b><output></output></figure></div>
+<p>How much motion can one update recover? Four optimizers track the same moving density from identical starting points. Color marks each point’s starting position in 3D.</p>
+<div class="toolbar"><div class="switch" id="fitCases" aria-label="Target shape"></div><div class="switch" id="fitBudget" aria-label="Steps per frame"></div></div>
+<div id="sculpt"><figure><h4>AdamW</h4><canvas width="640" height="640" tabindex="0" aria-label="Rotate AdamW fit in 3D"></canvas><output></output></figure><figure><h4>3DGS²-TR</h4><canvas width="640" height="640" tabindex="0" aria-label="Rotate 3DGS²-TR fit in 3D"></canvas><output></output></figure><figure><h4>L-BFGS</h4><canvas width="640" height="640" tabindex="0" aria-label="Rotate L-BFGS fit in 3D"></canvas><output></output></figure><figure><h4>MG4D · Ours</h4><canvas width="640" height="640" tabindex="0" aria-label="Rotate MG4D · Ours fit in 3D"></canvas><output></output></figure></div>
 <div class="transport" id="fitTime"><button aria-label="Play or pause fitting">Ⅱ</button><input type="range" aria-label="Target frame" min="0" max="72" value="0"><output></output><button>Replay</button></div>
-<figcaption>Drag to rotate · Pale dots mark the target. Colored points show the fitted density. The error is the squared distance between the two density fields, normalized by the target energy.</figcaption>
-<details><summary>How the example works</summary><p>This 3D illustration fits a mixture of isotropic Gaussians with a common width. We integrate the squared density error analytically and differentiate it with respect to the centers. Both panels use NAdam. The right panel also aggregates gradients at fixed anchors and interpolates their updates back to the points. The target moves after the selected number of steps.</p></details></section>
+<figcaption>Drag any shape to rotate all four · Double-click to reset · Pale dots show the target.</figcaption>
+<details><summary>How the fits are computed</summary><p>We minimize the integrated squared difference between two mixtures of fixed-width isotropic Gaussians. Only the centers move. The displayed error divides the squared difference by the target’s squared norm. These examples compare optimization steps on a synthetic 3D task.</p>
+<p>AdamW uses decoupled weight decay. The position-only adaptation of 3DGS²-TR uses the analytic Gauss–Newton diagonal and coordinate-wise Hellinger clipping. L-BFGS uses a fixed initial scale and no line search. MG4D solves for fine and coarse contributions with 40 anchors and four neighbors per point. Each method takes the selected number of steps before the next target frame.</p></details></section>
 <section>
 <h2>How a local correction moves a group</h2>
 <p>On a keyframe, each anchor sums the weighted gradients of its neighbors. A strong signal at an edge can then move points deep inside the object. In this frame of Juggling, each step combines a <b class="cyan">shared correction</b> with an <b class="orange">individual adjustment</b>.</p>
