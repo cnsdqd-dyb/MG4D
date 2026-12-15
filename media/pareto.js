@@ -41,7 +41,7 @@ function aggregate(ids){
 function table(){
  const sets=mainSets.map(ds=>aggregate(sceneIds([ds])))
  const k=[25,10,50][tableBudget]
- const keys=tableBudget===3?ours:['Adam'+k,'HiCoM'+k,'3DGS2TR'+k,'C-AdamW'+k,'mg'+k]
+ const keys=tableBudget===3?ours:['Adam'+k,'HiCoM'+k,'3DGS2TR'+k,'Learn2Splat'+k,'C-AdamW'+k,'mg'+k]
  const cols=tableMode?['ssim','lpips']:['full','dyn']
  const header=tableMode?['SSIM ↑','LPIPS ↓']:['Full ↑','Dynamic ↑']
  el('cols').innerHTML='<th>Method</th>'+sets.map((_,i)=>header.map(x=>'<th>'+(i===2?x.replace('Dynamic','Foreground'):x)+'</th>').join('')).join('')
@@ -254,14 +254,14 @@ const entrance=new IntersectionObserver(entries=>{
 entrance.observe(plot)
 async function boot(){
  try{
-  const response=await fetch('media/mg4d-scenes.csv?v=compare3b')
+  const response=await fetch('media/mg4d-scenes.csv?v=compare3')
   if(!response.ok)throw Error(response.status)
   data=parse(await response.text())
   if(sceneIds(mainSets).length!==15||sceneIds(['motions']).length!==9)throw Error('Incomplete data')
   for(const id of Object.keys(names)){
    const a=data.filter(r=>r.id===id)
    const methods=new Set(a.map(r=>r.method))
-   if(methods.size!==(a[0].ds==='motions'?10:a[0].ds==='panoptic'?4:5)||a.length!==3*methods.size+1)throw Error('Missing method')
+   if(methods.size!==(a[0].ds==='motions'?10:6)||a.length!==3*methods.size+1)throw Error('Missing method')
    for(const method of methods)if(!['10','25','50'].every(k=>a.some(r=>r.method===method&&r.k===k&&r.key!=='fast')))throw Error('Unpaired results')
    if(new Set(a.map(r=>r.key)).size!==a.length||!ours.every(k=>a.some(r=>r.key===k)))throw Error('Incomplete budgets')
   }
