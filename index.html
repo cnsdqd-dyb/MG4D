@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MG4D · Online 4D Gaussian Splatting</title>
-<meta name="description" content="An interactive study of multigrid optimization for streaming 4D Gaussian splatting.">
+<meta name="description" content="MG4D shares motion cues across nearby Gaussians. One set of 3D anchors guides both keyframe fitting and motion prediction in online 4D Gaussian Splatting.">
 <link rel="stylesheet" href="media/page.css">
 <link rel="icon" href="data:,">
 <script src="media/page.js" defer></script>
@@ -17,19 +17,20 @@
 <h1><span class="logo">MG<span>4D</span></span><span class="title">Training-Free Spatiotemporal Multigrid Optimization<br> for Online 4D Gaussian Splatting</span></h1>
 <figure class="hero"><video muted playsinline loop preload="auto" src="media/showcase.mp4" poster="media/showcase.jpg" aria-label="Estimated Gaussian motion in juggling, basketball and softball at K = 50"></video>
 <button id="motion" aria-label="Pause trajectories" title="Pause trajectories">Ⅱ</button></figure>
-<p class="intro">MG4D tracks moving scenes with a single set of 3D anchors.<br> The same anchors guide optimization on keyframes and predict motion in between.</p>
+<p class="intro"><b style="display:block;text-wrap:balance">Different 3D motions can produce nearly identical images.</b>Nearby points on the same surface tend to move together.<br> MG4D uses this geometric prior to guide both optimization and prediction.</p>
 </header>
 
 <section>
 <h2>Two levels of motion</h2>
-<p>Individual Gaussians capture fine detail. A coarser set of 4,096 anchors shares motion across neighboring Gaussians. Drag to rotate both views, or hover over an anchor to see the points it influences.</p>
+<p>Consider the basketball above. Its outline gives a clear cue to motion, while a patch of uniform color inside can look unchanged. In online 4D Gaussian Splatting, this ambiguity matters twice. With few updates, Gaussians at the edge can leave the interior behind. Between updates, small errors in individual motion estimates can pull neighbors apart.</p>
+<p><b>Motion can be simpler than appearance.</b> Thousands of Gaussians may describe a sleeve, yet most of them follow the same arm. MG4D uses 3D anchors to capture that shared motion. Individual Gaussians retain the freedom to model details such as a wrinkle at the elbow.</p>
 <div class="visual" data-studio="0" aria-label="Interactive Gaussian and anchor trajectories"></div>
-<figcaption>The opening video uses 50 steps per frame (<i>K</i> = 50). The right view shows the centers of foreground regions supported by the anchors. Colored trails follow estimated motion.</figcaption>
+<figcaption>Each Gaussian connects to four of the 4,096 anchors selected in the first frame. These connections stay fixed. Drag to rotate both views or hover over an anchor to see its neighborhood. The opening video uses 50 steps per frame.</figcaption>
 </section>
 
 <section id="fit">
 <h2>Gaussian Fitting Example</h2>
-<p>Can a few updates keep up with a moving silhouette? Both fits start with the same Gaussians. Independent updates follow each point’s gradient. MG4D uses anchors to share motion across the shape as it moves and bends.</p>
+<p>Both fits start from the same points and minimize the same density error. The two-level optimizer has an <b>inductive bias</b> toward coordinated motion. With just one step per frame, watch how shared updates help the points keep up as the target changes shape.</p>
 <div class="toolbar"><div class="switch" id="fitCases" aria-label="Moving target"></div><div class="switch" id="fitBudget" aria-label="Updates per frame"></div></div>
 <div class="fits">
 <figure><h4>Independent updates</h4><canvas width="1080" height="720" aria-label="Independent NAdam tracking"></canvas></figure>
@@ -44,22 +45,29 @@
 <p id="fitSettings"></p></details>
 </section>
 <section>
-<h2>How the update moves through a scene</h2>
-<p>Watch 25 optimization steps on one frame of Juggling. <b class="orange">Fine updates</b> move individual Gaussians. <b class="cyan">Anchor updates</b> move groups of them together.</p>
+<h2>How a local correction moves a group</h2>
+<p>On a keyframe, each anchor sums the weighted gradients of its neighbors. A strong signal at an edge can then move points deep inside the object. In this frame of Juggling, each step combines a <b class="cyan">shared correction</b> with an <b class="orange">individual adjustment</b>.</p>
 <div class="visual" data-studio="1" aria-label="Interactive update field"></div>
-<figcaption>Click the figure to compare the same neighborhood on both sides. The arrows share a display scale. The reported lengths stay in scene units.</figcaption>
+<figcaption>Click to compare the same neighborhood over 25 optimization steps. Both views use the same arrow scale.</figcaption>
+<details><summary>How the choice of coordinates shapes the fit</summary>
+<p>Let <i>P</i> interpolate anchor motion to individual Gaussians. Within a keyframe we can write a geometry change as <b>Δx = z<sub>fine</sub> + Pz<sub>coarse</sub></b>. The fine term can express any displacement. The coarse term gives a whole neighborhood a shared direction of motion.</p>
+<p>For a geometry gradient <i>g</i>, the chain rule gives <i>g</i> in the fine coordinates and <i>P</i><sup>T</sup><i>g</i> in the coarse ones. With matching optimizer states and views, MG4D produces the same geometry updates as grouped NAdam in these coordinates. Under a limited step budget, this choice of coordinates favors coherent corrections without adding a smoothness penalty to the loss.</p></details>
 </section>
 
 <section>
-<h2>Speed and reconstruction quality</h2>
-<p>Compare methods on the same frame, then switch to measured time to see how far each method gets. The step budget <i>K</i> sets the number of optimization steps. The stride <i>S</i> sets how often the model updates.</p>
+<h2>Predicting motion between keyframes</h2>
+<p>A patch of fabric should move at the same speed whether ten Gaussians represent it or a thousand. The same anchors that sum gradients during fitting now <b>average velocities</b> from past keyframes. This preserves uniform motion and dampens local jitter.</p>
+<p>MG4D uses that motion to predict intermediate frames and initialize the next fit. Switch to <b>Measured time</b> to compare how far each tracker gets in the same time.</p>
 <div class="visual" data-studio="2" aria-label="Frame-aligned and time-aligned playback"></div>
-<figcaption>Juggling and Football · 149 frames each · RTX 4090. Update times exclude loading, evaluation and display.</figcaption>
+<figcaption>Fast mode fits every other frame and predicts the one in between. <i>K</i> counts steps per keyframe and <i>S</i> is the keyframe interval. Timings cover 149 frames per sequence on an RTX 4090, excluding loading, evaluation and display.</figcaption>
+<details><summary>What averaging preserves and what it smooths</summary>
+<p>Dividing each anchor’s weighted sum by its total weight preserves uniform translation. With <i>P</i> the interpolation matrix and <i>D</i> the diagonal matrix of total weights per anchor, the operator <b>M = PD<sup>−1</sup>P<sup>T</sup></b> averages motion at the anchors and interpolates it back to the Gaussians.</p>
+<p>For <i>N</i> Gaussians and <i>A</i> anchors, this operator has rank at most <i>A</i> and eigenvalues between zero and one. If position errors are independent across points and keyframes with equal variance, at most <i>A</i>/<i>N</i> of the original acceleration noise variance remains on average. Averaging can also smooth genuine differences in motion near a boundary.</p></details>
 </section>
 
 <section id="six">
 <h2>Six scenes at <i>K</i> = 50</h2>
-<p>MG4D achieves the highest foreground PSNR in all six of these Panoptic sequences. Select any scene to inspect its reference view and matched crops below.</p>
+<p>From a basketball pass to a pair of hands lifting boxes, the scale of shared motion varies. Select a sequence to inspect its moving regions against the reference. At 50 steps per frame, MG4D achieves the highest foreground PSNR of the three methods in all six scenes.</p>
 <div id="gallery"><button type="button" data-scene="Basketball" aria-pressed="true"><video preload="none" muted playsinline loop poster="media/Basketball.jpg" data-url="media/Basketball.mp4"></video><strong>Basketball</strong><span>27.38 dB</span></button><button type="button" data-scene="Juggling" aria-pressed="false"><video preload="none" muted playsinline loop poster="media/Juggling.jpg" data-url="media/Juggling.mp4"></video><strong>Juggling</strong><span>28.42 dB</span></button><button type="button" data-scene="Football" aria-pressed="false"><video preload="none" muted playsinline loop poster="media/Football.jpg" data-url="media/Football.mp4"></video><strong>Football</strong><span>26.65 dB</span></button><button type="button" data-scene="Tennis" aria-pressed="false"><video preload="none" muted playsinline loop poster="media/Tennis.jpg" data-url="media/Tennis.mp4"></video><strong>Tennis</strong><span>23.83 dB</span></button><button type="button" data-scene="Boxes" aria-pressed="false"><video preload="none" muted playsinline loop poster="media/Boxes.jpg" data-url="media/Boxes.mp4"></video><strong>Boxes</strong><span>28.33 dB</span></button><button type="button" data-scene="Softball" aria-pressed="false"><video preload="none" muted playsinline loop poster="media/Softball.jpg" data-url="media/Softball.mp4"></video><strong>Softball</strong><span>27.67 dB</span></button></div>
 <figcaption>Mean foreground PSNR for MG4D on one held-out view per scene.</figcaption>
 <div class="toolbar"><strong id="picked">Basketball</strong><div class="switch" id="methods"></div></div>
@@ -69,7 +77,7 @@
 </section>
 <section id="results">
 <h2>Main results</h2>
-<p>We evaluate online reconstruction on 15 scenes with one update per frame. At 25 steps, MG4D improves foreground PSNR over HiCoM by <b>2.25 dB</b> on CMU Panoptic.</p>
+<p>Across 15 scenes, the gains are most apparent where the scene moves. At both 10 and 25 steps per frame, MG4D leads the methods below in dynamic-region PSNR on N3DV and MeetRoom and foreground PSNR on CMU Panoptic.</p>
 <div class="toolbar"><strong>PSNR (dB) ↑</strong><div class="switch" id="budgets"></div></div>
 <div class="overflow"><table aria-label="Reconstruction quality by dataset">
 <thead><tr><th></th><th colspan="2">N3DV</th><th colspan="2">MeetRoom</th><th colspan="2">CMU Panoptic</th></tr><tr><th>Method</th><th>Full</th><th>Dynamic</th><th>Full</th><th>Dynamic</th><th>Full</th><th>Foreground</th></tr></thead>
@@ -77,7 +85,7 @@
 <figcaption>N3DV · 6 scenes &nbsp; / &nbsp; MeetRoom · 3 scenes &nbsp; / &nbsp; CMU Panoptic · 6 scenes, four held-out cameras. Bold indicates the highest PSNR in each column. A dash marks an unreported result.</figcaption>
 <article>
 <h3>Spatial ablation</h3>
-<p>With velocity initialization held fixed, the two-level update adds <b>3.33 dB</b> in dynamic regions over NAdam with second-moment carryover. Adding two more levels gives no further gain.</p>
+<p>How much does the shared update contribute? Holding velocity initialization and second-moment carryover fixed, adding a single anchor level raises dynamic PSNR from <b>23.83 to 27.16 dB</b>. Two additional levels bring no further gain in this test.</p>
 <div class="overflow"><table aria-label="Spatial ablation"><thead><tr><th>Update rule</th><th>Full PSNR ↑</th><th>Dynamic PSNR ↑</th><th>Time per frame</th></tr></thead><tbody>
 <tr><td>Adam</td><td>31.30</td><td>22.41</td><td>156.6 ms</td></tr>
 <tr><td>NAdam</td><td>31.48</td><td>22.79</td><td>157.2 ms</td></tr>
@@ -91,7 +99,7 @@
 </article></section>
 <section class="chapter">
 <h2>Downstream applications</h2>
-<p>Compare each baseline with its MG4D variant on the same frames. Click any full image to move all three crops together.</p>
+<p>The principle extends to other reconstruction pipelines. In Learn2Splat, sharing updates lets us replace some expensive learned steps. In StreamSplat, a two-level image grid refines the model’s initial prediction. Click any full image to move all three crops together.</p>
 <div id="others"></div>
 </section>
 <footer>
