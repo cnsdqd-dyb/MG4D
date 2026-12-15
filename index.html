@@ -7,9 +7,9 @@
 <meta name="description" content="MG4D shares motion cues across nearby Gaussians. One set of 3D anchors guides both keyframe fitting and motion prediction in online 4D Gaussian Splatting.">
 <link rel="stylesheet" href="media/page.css">
 <link rel="icon" href="data:,">
-<script src="media/page.js" defer></script>
-<link rel="stylesheet" href="media/lab.css?v=grid1">
-<script src="media/lab.js?v=grid1" defer></script>
+<script src="media/page.js?v=full2" defer></script>
+<link rel="stylesheet" href="media/lab.css?v=full2">
+<script src="media/lab.js?v=full2" defer></script>
 </head>
 <body>
 <main>
@@ -22,14 +22,14 @@
 </header>
 <section id="lab">
 <h2>Motion in 3D</h2>
-<p>Follow the motion of individual Gaussians, then see what their anchors share. Each loop lasts three seconds at 1×. Drag a single view to look around it.</p>
+<p>Follow the motion of individual Gaussians, then see what their anchors share. Each loop lasts three seconds at 1×. Hover over a view to bring it to the center, then drag to orbit. Move away to restore the grid.</p>
 <div class="wallControls">
 <div class="switch" id="wallMode" aria-label="Viewing mode"></div>
 <div id="layerOptions"><div id="layers" class="switch" aria-label="Motion level"></div><label><input type="checkbox" id="alternate" checked> Alternate</label></div>
 <div id="peers" hidden><label for="against">Compare with</label><select id="against"></select><label id="startup" hidden><input type="checkbox" id="includeFirst"> Include first update</label></div>
 </div>
 <div class="wall" id="wall" data-mode="0" data-level="1"></div>
-<div class="transport" id="wallTime"><button id="wallPlay" aria-label="Play or pause motion">Ⅱ</button><input type="range" id="wallBar" min="0" max="89" value="0" aria-label="Position in the loop"><output id="wallCount"></output><button id="wallSpeed" aria-label="Change playback speed">1×</button><button id="orbitAll" aria-pressed="false">Auto orbit</button><button id="wallReset">Reset views</button></div>
+<div class="transport" id="wallTime"><button id="wallPlay" aria-label="Play or pause motion">Ⅱ</button><input type="range" id="wallBar" min="0" max="89" value="0" aria-label="Position in the loop"><output id="wallCount"></output><button id="wallSpeed" aria-label="Change playback speed">1×</button><button id="sharp" aria-label="Use original 640 pixel tiles" title="Original 640 × 640 frames" aria-pressed="true">640 px</button><button id="orbitAll" aria-pressed="false">Auto orbit</button><button id="wallReset">Reset views</button><button id="wallWide" aria-pressed="false" title="Expand the grid horizontally">Wide view</button></div>
 <figcaption id="wallHelp"></figcaption><div id="wallStatus" role="status" aria-live="polite"></div>
 <details id="bench"><summary>Compare all methods and inspect timings</summary>
 <div id="numbersBar"><label for="resultPick">Sequence</label><select id="resultPick"></select></div>
@@ -85,16 +85,17 @@
 <div class="toolbar"><strong id="picked">Basketball</strong><div class="switch" id="methods"></div></div>
 <video id="k" data-url="media/Compare-Basketball.mp4" controls playsinline muted loop preload="none" poster="media/Compare-Basketball.jpg" aria-label="K equals 50 comparison"></video>
 <details><summary>Six-scene averages</summary><div class="overflow"><table><thead><tr><th>Method</th><th>Full PSNR</th><th>FG PSNR</th><th>Update time</th></tr></thead><tbody><tr><td>Adam</td><td>25.57 dB</td><td>18.78 dB</td><td>400.9 ms</td></tr><tr><td>HiCoM</td><td>29.12 dB</td><td>24.26 dB</td><td>577.8 ms</td></tr><tr class="tint"><td>MG4D</td><td>29.93 dB</td><td>27.05 dB</td><td>471.0 ms</td></tr></tbody></table></div>
-<p>Each method ran once per scene on separate RTX 4090 GPUs. These measurements come from a dedicated six-scene run.</p></details>
+<p>These K = 50 clips and timings use the original two-level update. Each method ran once per scene on separate RTX 4090 GPUs.</p></details>
 </section>
 <section id="results">
 <h2>Main results</h2>
-<p>Across 15 scenes, the gains are most apparent where the scene moves. At both 10 and 25 steps per frame, MG4D leads the methods below in dynamic-region PSNR on N3DV and MeetRoom and foreground PSNR on CMU Panoptic.</p>
+<p>We evaluate the two-level joint solver on 15 scenes. At both 10 and 25 steps per frame, MG4D achieves the highest dynamic-region PSNR on N3DV and MeetRoom and the highest foreground PSNR on CMU Panoptic among the methods shown.</p>
 <div class="toolbar"><strong>PSNR (dB) ↑</strong><div class="switch" id="budgets"></div></div>
 <div class="overflow"><table aria-label="Reconstruction quality by dataset">
 <thead><tr><th></th><th colspan="2">N3DV</th><th colspan="2">MeetRoom</th><th colspan="2">CMU Panoptic</th></tr><tr><th>Method</th><th>Full</th><th>Dynamic</th><th>Full</th><th>Dynamic</th><th>Full</th><th>Foreground</th></tr></thead>
 <tbody id="numbers"></tbody></table></div>
 <figcaption>N3DV · 6 scenes &nbsp; / &nbsp; MeetRoom · 3 scenes &nbsp; / &nbsp; CMU Panoptic · 6 scenes, four held-out cameras. Bold indicates the highest PSNR in each column. A dash marks an unreported result.</figcaption>
+<div class="downloads"><a href="media/mg4d-scenes.csv" download>MG4D results by scene · K = 10 and 25 ↓</a></div>
 <article>
 <h3>Spatial ablation</h3>
 <p>How much does the shared update contribute? Holding velocity initialization and second-moment carryover fixed, adding a single anchor level raises dynamic PSNR from <b>23.83 to 27.16 dB</b>. Two additional levels bring no further gain in this test.</p>
@@ -107,7 +108,7 @@
 <tr><td>Four levels · Uniform decay rates</td><td>32.78</td><td>26.75</td><td>161.5 ms</td></tr>
 <tr><td>Four levels · Coarse-to-fine + velocity bounds</td><td>32.72</td><td>26.34</td><td>160.7 ms</td></tr>
 </tbody></table></div>
-<figcaption>Three N3DV scenes · <i>K</i> = 10 · PSNR in dB. All multilevel variants use second-moment carryover.</figcaption>
+<figcaption>Three N3DV scenes · <i>K</i> = 10 · PSNR in dB. This ablation uses fixed level weights and second-moment carryover for the multilevel variants.</figcaption>
 </article></section>
 <section class="chapter">
 <h2>Downstream applications</h2>
