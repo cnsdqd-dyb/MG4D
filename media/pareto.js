@@ -78,7 +78,7 @@ function update(reset=false){
  const roi=types.size>1&&types.has('panoptic')?'Region':types.has('panoptic')||suite?'Foreground':'Dynamic'
  el('roi').textContent=roi+' PSNR ↑'
  el('metric').children[1].textContent=roi
- el('note').textContent=(suite?'Nine motions · 640 × 640, held-out view. ':types.size===3?'N3DV, MeetRoom and CMU Panoptic · Equal weight per scene. ':datasets[[...types][0]]+' · '+(ids.length===1?names[ids[0]]:ids.length+' scenes')+'. ')+(metric==='lpips'?'LPIPS (AlexNet) measures perceptual error. Lower is better. ':metric==='dyn'&&roi==='Region'?'Region PSNR combines dynamic pixels on N3DV and MeetRoom with foreground on Panoptic. ':'')+(budget.value==='all'?'Blue circles show MG4D. Select a comparison method to highlight its budgets.':'All methods use '+budget.value+' training views per frame.')
+ el('note').textContent=(suite?'Nine motions · 640 × 640, held-out view. ':types.size===3?'N3DV, MeetRoom and CMU Panoptic · Equal weight per scene. ':datasets[[...types][0]]+' · '+(ids.length===1?names[ids[0]]:ids.length+' scenes')+'. ')+(metric==='lpips'?'LPIPS (AlexNet) measures perceptual error. Lower is better. ':metric==='dyn'&&roi==='Region'?'Region PSNR combines dynamic pixels on N3DV and MeetRoom with foreground on Panoptic. ':'')+(budget.value==='all'?'Blue circles show MG4D. Dashed lines connect each baseline at K = 10, 25 and 50.':'All methods use '+budget.value+' training views per frame.')
  const sign=metric==='lpips'?-1:1
  const all=budget.value==='all',k=all?'25':budget.value
  const previous=rows.find(r=>r.key===base.value)
@@ -152,16 +152,24 @@ function render(){
  for(let t=0;t<=max;t+=step)s+=txt(x(t),bottom+19,t,grey,'middle')
  s+=txt((l+right)/2,H-5,'Mean update time (ms)  ·  Faster to the left',grey,'middle',small?11:13)
  s+='<g class="pt-limit"><path d="M0 '+top+'V'+bottom+'" stroke="#5989ca" stroke-width="1.4" stroke-dasharray="4 4"/><path fill="'+blue+'" d="M-5 '+(top-5)+'h10l-5 7Z"/></g>'
+ const ref=rows.find(r=>r.key===base.value)?.method
+ if(budget.value==='all'){
+  const methods=[...new Set(rows.filter(r=>!r.ours).map(r=>r.method))]
+  for(const method of methods.sort((a,b)=>Number(a===ref)-Number(b===ref))){
+   const active=method===ref
+   const series=rows.filter(r=>r.method===method).sort((a,b)=>+a.k-+b.k)
+   if(series.length!==3)continue
+   const points=series.map(r=>r.x+','+r.y).join(' ')
+   s+='<polyline data-series="'+method+'" fill="none" pointer-events="none" stroke="'+(active?amber:grey)+'" opacity="'+(active?'.94':small?'.39':'.49')+'" stroke-width="'+(active?'2':'1.35')+'" stroke-dasharray="5 4" stroke-linejoin="round" points="'+points+'"/>'
+  }
+ }
  s+='<path class="pt-curve" fill="none" stroke="'+blue+'" stroke-width="2.6" stroke-linejoin="round" d="M'+front[0].x+' '+front[0].y+front.slice(1).map(r=>'H'+r.x+'V'+r.y).join('')+'H'+right+'"/>'
  s+='<g class="pt-pick"><circle r="16" fill="#3078ef" opacity=".15"/><circle r="11" fill="none" stroke="'+blue+'" stroke-width="1.6"/></g>'
  const size=small?11:13
  const occupied=rows.map(r=>[r.x-11,r.y-11,r.x+11,r.y+11])
  const overlaps=b=>occupied.some(a=>b[0]<a[2]&&b[2]>a[0]&&b[1]<a[3]&&b[3]>a[1])
  const labels=[],leaders=[]
- const ref=rows.find(r=>r.key===base.value)?.method
  const priority=r=>r.ours?4:r.key===base.value?3:r.method===ref?2:front.includes(r)?1:0
- const highlight=rows.filter(r=>!r.ours&&r.method===ref)
- if(highlight.length>1)s+='<polyline fill="none" stroke="'+amber+'" opacity=".6" stroke-width="1.4" stroke-dasharray="3 3" points="'+highlight.map(r=>r.x+','+r.y).join(' ')+'"/>'
  for(const r of [...rows].sort((a,b)=>priority(b)-priority(a))){
   if(budget.value==='all'&&!priority(r)&&r.k!=='25')continue
   if(small&&rows.length>11&&!priority(r))continue
