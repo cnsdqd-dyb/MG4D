@@ -7,11 +7,11 @@
 <meta name="description" content="MG4D shares motion cues across nearby Gaussians. One set of 3D anchors guides both keyframe fitting and motion prediction in online 4D Gaussian Splatting.">
 <link rel="stylesheet" href="media/page.css">
 <link rel="icon" href="data:,">
-<script src="media/page.js?v=shared2" defer></script>
+<script src="media/page.js?v=joint4" defer></script>
 <link rel="stylesheet" href="media/lab.css?v=full2">
 <script src="media/lab.js?v=full2" defer></script>
-<link rel="stylesheet" href="media/pareto.css?v=p1">
-<script defer src="media/pareto.js?v=p1"></script>
+<link rel="stylesheet" href="media/pareto.css?v=joint4">
+<script defer src="media/pareto.js?v=joint4"></script>
 </head>
 <body>
 <main>
@@ -73,7 +73,7 @@
 <p>A patch of fabric should move at the same speed whether ten Gaussians represent it or a thousand. The same anchors that sum gradients during fitting now <b>average velocities</b> from past keyframes. This preserves uniform motion and dampens local jitter.</p>
 <p>MG4D uses that motion to predict intermediate frames and initialize the next fit. Switch to <b>Measured time</b> to compare how far each tracker gets in the same time.</p>
 <div class="visual" data-studio="2" aria-label="Frame-aligned and time-aligned playback"></div>
-<figcaption>Fast mode fits every other frame and predicts the one in between. <i>K</i> counts steps per keyframe and <i>S</i> is the keyframe interval. Timings cover 149 frames per sequence on an RTX 4090, excluding loading, evaluation and display.</figcaption>
+<figcaption>Fast mode fits every other frame and predicts the one in between. <i>K</i> counts steps per keyframe and <i>S</i> is the keyframe interval. This replay uses the original two-level update on 149 frames per sequence. The chart below reports the joint solver.</figcaption>
 <details><summary>What averaging preserves and what it smooths</summary>
 <p>Dividing each anchor’s weighted sum by its total weight preserves uniform translation. With <i>P</i> the interpolation matrix and <i>D</i> the diagonal matrix of total weights per anchor, the operator <b>M = PD<sup>−1</sup>P<sup>T</sup></b> averages motion at the anchors and interpolates it back to the Gaussians.</p>
 <p>For <i>N</i> Gaussians and <i>A</i> anchors, this operator has rank at most <i>A</i> and eigenvalues between zero and one. If position errors are independent across points and keyframes with equal variance, at most <i>A</i>/<i>N</i> of the original acceleration noise variance remains on average. Averaging can also smooth genuine differences in motion near a boundary.</p></details>
@@ -81,27 +81,35 @@
 
 <section id="pareto" aria-labelledby="pt-title">
 <h2 id="pt-title">The speed–quality frontier</h2>
-<p>How much detail can you recover in 250 ms? Drag the time limit or press play to see which method achieves the highest measured PSNR within your budget.</p>
+<p>How much detail can you recover in one frame? Drag the time limit or press play to explore four settings of the same two-level joint solver. Choose LPIPS to compare perceptual error.</p>
 <div class="toolbar">
 <div class="switch" id="pt-set" role="group" aria-label="Benchmark"></div>
 <select id="pt-scene" aria-label="Scene"></select>
-<div class="switch" id="pt-metric" role="group" aria-label="PSNR region"></div>
+<div class="switch" id="pt-metric" role="group" aria-label="Quality metric"></div>
 </div>
 <div id="pt-body">
 <div id="pt-left">
-<div id="pt-plot"><svg aria-label="Measured PSNR versus mean update time" role="group"></svg><div id="pt-tip" hidden></div></div>
+<div id="pt-plot"><svg aria-label="Measured quality versus mean update time" role="group"></svg><div id="pt-tip" hidden></div></div>
 <div id="pt-controls"><button id="pt-play" type="button" aria-label="Sweep time budget" title="Sweep time budget">▶</button><label for="pt-limit">Time limit</label><input id="pt-limit" type="range" min="1" max="650" value="250" disabled><output for="pt-limit" id="pt-budget"></output></div>
 </div>
 <div id="pt-panel">
 <div class="pt-small">Best within budget</div>
 <h3 id="pt-name"></h3>
-<div id="pt-stats" aria-live="polite"><div><b id="pt-db"></b> dB</div><div><b id="pt-ms"></b> ms</div></div>
+<div id="pt-stats" aria-live="polite"><div><b id="pt-db"></b><span id="pt-unit"></span></div><div><b id="pt-ms"></b> ms</div></div>
 <label for="pt-base">Compare with</label><select id="pt-base"></select>
 <div id="pt-comp"></div>
 <div id="pt-delta"></div>
 </div>
 </div>
 <figcaption id="pt-note"></figcaption>
+<details id="pt-data"><summary>Measurements and evaluation protocol</summary>
+<div class="overflow"><table aria-label="Measurements for the selected scenes"><thead><tr><th>Setting</th><th>Full PSNR ↑</th><th id="pt-roi">Region PSNR ↑</th><th>SSIM ↑</th><th>LPIPS ↓</th><th>ms / frame ↓</th></tr></thead><tbody id="pt-list"></tbody></table></div>
+<p>Fast uses 10 steps on frame 1 and each even frame, then predicts the intervening frames without looking ahead. K10, K25 and K50 fit every frame. Averages give equal weight to each scene and include predicted frames. Each plotted setting covers every selected scene.</p>
+<p>On N3DV and MeetRoom we evaluate 299 frames on one held-out view. On CMU Panoptic we evaluate 149 frames on four held-out views. Region PSNR uses dynamic pixels on the first two datasets and foreground on Panoptic. Full-image SSIM covers every frame. We compute full-image LPIPS with AlexNet every 15 frames and on the final frame.</p>
+<p>For the nine motions we evaluate the held-out view at 640 × 640. SSIM and LPIPS use every frame from the RGB PNGs before video encoding. PSNR comes from the original evaluation logs. The seven comparison methods use a budget of 25 training views per frame.</p>
+<p>Time is the mean recorded update time on an RTX 4090, including the first update and excluding quality evaluation and playback. Timings include any wait for training views during an update. The step curve shows the best measurement available at each time limit.</p>
+<div class="downloads"><a download href="media/mg4d-scenes.csv?v=joint4">All settings and scores by scene ↓</a></div>
+</details>
 </section>
 
 <section id="six">
@@ -116,13 +124,13 @@
 </section>
 <section id="results">
 <h2>Main results</h2>
-<p>We evaluate the two-level joint solver on 15 scenes. At both 10 and 25 steps per frame, MG4D achieves the highest dynamic-region PSNR on N3DV and MeetRoom and the highest foreground PSNR on CMU Panoptic among the methods shown.</p>
-<div class="toolbar"><strong>PSNR (dB) ↑</strong><div class="switch" id="budgets"></div></div>
+<p>We evaluate the two-level joint solver on 15 scenes. Compare methods at the same step count, or select all four MG4D settings to see how the budget affects reconstruction quality.</p>
+<div class="toolbar"><div class="switch" id="pt-table" role="group" aria-label="Table metrics"></div><div class="switch" id="budgets" role="group" aria-label="Step count"></div></div>
 <div class="overflow"><table aria-label="Reconstruction quality by dataset">
-<thead><tr><th></th><th colspan="2">N3DV</th><th colspan="2">MeetRoom</th><th colspan="2">CMU Panoptic</th></tr><tr><th>Method</th><th>Full</th><th>Dynamic</th><th>Full</th><th>Dynamic</th><th>Full</th><th>Foreground</th></tr></thead>
+<thead><tr><th></th><th colspan="2">N3DV</th><th colspan="2">MeetRoom</th><th colspan="2">CMU Panoptic</th></tr><tr id="pt-cols"></tr></thead>
 <tbody id="numbers"></tbody></table></div>
-<figcaption>N3DV · 6 scenes &nbsp; / &nbsp; MeetRoom · 3 scenes &nbsp; / &nbsp; CMU Panoptic · 6 scenes, four held-out cameras. Bold indicates the highest PSNR in each column. A dash marks an unreported result.</figcaption>
-<div class="downloads"><a href="media/mg4d-scenes.csv" download>MG4D results by scene · K = 10 and 25 ↓</a></div>
+<figcaption>N3DV · 6 scenes &nbsp; / &nbsp; MeetRoom · 3 scenes &nbsp; / &nbsp; CMU Panoptic · 6 scenes, four held-out cameras. Bold marks the best value in each column. Lower LPIPS means less perceptual error. A dash marks an unreported result.</figcaption>
+<div class="downloads"><a href="media/mg4d-scenes.csv?v=joint4" download>Joint solver and baselines · All scenes ↓</a></div>
 <article>
 <h3>Spatial ablation</h3>
 <p>How much does the shared update contribute? Holding velocity initialization and second-moment carryover fixed, adding a single anchor level raises dynamic PSNR from <b>23.83 to 27.16 dB</b>. Two additional levels bring no further gain in this test.</p>
@@ -146,7 +154,7 @@
 <details><summary>Experiment settings and data</summary>
 <p>Each timing refers to the stage shown. Playback is a replay of recorded results. Foreground PSNR uses the reference foreground mask. Dynamic PSNR uses the change in RGB from frame zero. Image crops affect the display only.</p>
 <p>Learn2Splat uses the frozen joint checkpoint in a streaming adapter. Timings include anchor setup, optimization and one render. StreamSplat uses a two-level image grid with a geometry learning rate of one quarter of the default. The opening film shows selected K = 50 trajectory segments from Juggling, Basketball and Softball in slow motion. The pass highlights fast-moving trajectories. The full sequences appear in the six-scene gallery.</p>
-<div class="downloads"><a download href="media/updates.csv">Step budgets ↓</a><a download href="media/tracking.csv">K = 50 ↓</a><a download href="media/transfer.csv">Learn2Splat ↓</a><a download href="media/applications.csv">StreamSplat ↓</a></div>
+<div class="downloads"><a download href="media/mg4d-scenes.csv?v=joint4">Four budgets ↓</a><a download href="media/updates.csv">Original replay ↓</a><a download href="media/tracking.csv">Original K = 50 ↓</a><a download href="media/transfer.csv">Learn2Splat ↓</a><a download href="media/applications.csv">StreamSplat ↓</a></div>
 </details>
 </footer>
 </main>

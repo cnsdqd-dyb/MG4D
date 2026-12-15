@@ -146,17 +146,3 @@ function demo(app,j){
  watch(article,on=>{active=on;sync()})
 }
 load('samples').then(()=>examples.forEach(demo))
-
-const scores=[
- [[31,26.85,26.28,22.58,24.92,16.98],[30.88,24.94,25.94,19.54,null,null],[31.28,27.22,26.97,23.12,28.48,23.12],[31.56,28.34,27.41,25.26,29.45,25.54]],
- [[28.57,23.1,23.92,17.63,23.84,15.12],[30.28,23.04,25.47,18.17,null,null],[30.71,25.41,26.54,21.02,27.45,20.93],[31.23,26.76,26.91,22.36,28.72,23.26]]
-]
-function fillScores(i){
- const data=scores[i]
- $('numbers').innerHTML=data.map((row,m)=>'<tr'+(m===3?' class="tint"':'')+'><td>'+['Adam','3DGS²-TR','HiCoM','MG4D'][m]+'</td>'+row.map((x,j)=>{
-   const high=x===Math.max(...data.map(r=>r[j]))
-   return '<td>'+(x===null?'—':high?'<strong>'+x.toFixed(2)+'</strong>':x.toFixed(2))+'</td>'
- }).join('')+'</tr>').join('')
-}
-group($('budgets'),['K = 25','K = 10'],fillScores)
-fillScores(0)
