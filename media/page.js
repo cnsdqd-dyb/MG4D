@@ -51,7 +51,7 @@ for(const b of $('gallery').children)b.onclick=()=>{
 const scripts={}
 function load(name){
  return scripts[name]??=new Promise((yes,no)=>{
-    const s=document.createElement('script');s.src='media/'+name+'.js';s.onload=yes;s.onerror=no;document.head.appendChild(s)
+    const s=document.createElement('script');s.src='media/'+name+'.js'+(name==='viewer'?'?v=shared2':'');s.onload=yes;s.onerror=no;document.head.appendChild(s)
  })
 }
 for(let host of document.querySelectorAll('[data-studio]')){
@@ -59,7 +59,7 @@ for(let host of document.querySelectorAll('[data-studio]')){
    if(!on)return
    const slot=+host.dataset.studio
    try{
-      await Promise.all([load('viewer'),load(slot===2?'benchdata':'basis')])
+      await Promise.all([load('viewer'),slot===0?Promise.resolve():load(slot===2?'benchdata':'basis')])
       await mount(host,slot)
    }catch(err){host.dataset.mounted='failed';host.textContent='Unable to open visualization.';console.error(err)}
  },'620px',true)

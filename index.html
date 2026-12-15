@@ -7,7 +7,7 @@
 <meta name="description" content="MG4D shares motion cues across nearby Gaussians. One set of 3D anchors guides both keyframe fitting and motion prediction in online 4D Gaussian Splatting.">
 <link rel="stylesheet" href="media/page.css">
 <link rel="icon" href="data:,">
-<script src="media/page.js?v=full2" defer></script>
+<script src="media/page.js?v=shared2" defer></script>
 <link rel="stylesheet" href="media/lab.css?v=full2">
 <script src="media/lab.js?v=full2" defer></script>
 </head>
@@ -39,12 +39,12 @@
 <p>Front views show rendered results. The colored paths show a subset of 128 Gaussian centers or 128 weighted anchor centers from a separate tracking run. Rotate to inspect 10,000 sampled centers with their initial colors. The recorded reference has a fixed camera.</p>
 </details></section>
 
-<section>
+<section id="shared-motion">
 <h2>Why share motion?</h2>
-<p>Consider the basketball in the opening film. Its outline gives a clear cue to motion, while a patch of uniform color inside can look unchanged. In online 4D Gaussian Splatting, this ambiguity matters twice. With few updates, Gaussians at the edge can leave the interior behind. Between updates, small errors in individual motion estimates can pull neighbors apart.</p>
-<p><b>Motion can be simpler than appearance.</b> Thousands of Gaussians may describe a sleeve, yet most of them follow the same arm. MG4D uses 3D anchors to capture that shared motion. Individual Gaussians retain the freedom to model details such as a wrinkle at the elbow.</p>
+<p>Watch the sleeve as the wearer adjusts the VR headset. The edge of the sleeve is easy to follow, yet a patch of fabric near its center can look almost unchanged as the arm moves. How should a Gaussian on that patch move?</p>
+<p><b>Motion can be simpler than appearance.</b> Thousands of Gaussians describe the fabric, but most follow the same arm. MG4D uses 3D anchors to share motion cues across the sleeve while letting individual Gaussians capture details such as a fold at the elbow.</p>
 <div class="visual" data-studio="0" aria-label="Interactive Gaussian and anchor trajectories"></div>
-<figcaption>Each Gaussian connects to four of the 4,096 anchors selected in the first frame. These connections stay fixed. Drag to rotate both views or hover over an anchor to see its neighborhood. The opening video uses 50 steps per frame.</figcaption>
+<figcaption>Drag to rotate both views. Hover over an anchor to see its neighborhood. Each Gaussian keeps the same four of 4,096 anchors throughout the sequence. We show foreground samples from MeetRoom and N3DV at 25 steps per frame, with odd frames interpolated for playback.</figcaption>
 </section>
 
 <section id="fit">
