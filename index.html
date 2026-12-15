@@ -10,6 +10,8 @@
 <script src="media/page.js?v=shared2" defer></script>
 <link rel="stylesheet" href="media/lab.css?v=full2">
 <script src="media/lab.js?v=full2" defer></script>
+<link rel="stylesheet" href="media/pareto.css?v=p1">
+<script defer src="media/pareto.js?v=p1"></script>
 </head>
 <body>
 <main>
@@ -75,6 +77,31 @@
 <details><summary>What averaging preserves and what it smooths</summary>
 <p>Dividing each anchor’s weighted sum by its total weight preserves uniform translation. With <i>P</i> the interpolation matrix and <i>D</i> the diagonal matrix of total weights per anchor, the operator <b>M = PD<sup>−1</sup>P<sup>T</sup></b> averages motion at the anchors and interpolates it back to the Gaussians.</p>
 <p>For <i>N</i> Gaussians and <i>A</i> anchors, this operator has rank at most <i>A</i> and eigenvalues between zero and one. If position errors are independent across points and keyframes with equal variance, at most <i>A</i>/<i>N</i> of the original acceleration noise variance remains on average. Averaging can also smooth genuine differences in motion near a boundary.</p></details>
+</section>
+
+<section id="pareto" aria-labelledby="pt-title">
+<h2 id="pt-title">The speed–quality frontier</h2>
+<p>How much detail can you recover in 250 ms? Drag the time limit or press play to see which method achieves the highest measured PSNR within your budget.</p>
+<div class="toolbar">
+<div class="switch" id="pt-set" role="group" aria-label="Benchmark"></div>
+<select id="pt-scene" aria-label="Scene"></select>
+<div class="switch" id="pt-metric" role="group" aria-label="PSNR region"></div>
+</div>
+<div id="pt-body">
+<div id="pt-left">
+<div id="pt-plot"><svg aria-label="Measured PSNR versus mean update time" role="group"></svg><div id="pt-tip" hidden></div></div>
+<div id="pt-controls"><button id="pt-play" type="button" aria-label="Sweep time budget" title="Sweep time budget">▶</button><label for="pt-limit">Time limit</label><input id="pt-limit" type="range" min="1" max="650" value="250" disabled><output for="pt-limit" id="pt-budget"></output></div>
+</div>
+<div id="pt-panel">
+<div class="pt-small">Best within budget</div>
+<h3 id="pt-name"></h3>
+<div id="pt-stats" aria-live="polite"><div><b id="pt-db"></b> dB</div><div><b id="pt-ms"></b> ms</div></div>
+<label for="pt-base">Compare with</label><select id="pt-base"></select>
+<div id="pt-comp"></div>
+<div id="pt-delta"></div>
+</div>
+</div>
+<figcaption id="pt-note"></figcaption>
 </section>
 
 <section id="six">
