@@ -8,8 +8,8 @@
 <link rel="stylesheet" href="media/page.css">
 <link rel="icon" href="data:,">
 <script src="media/page.js" defer></script>
-<script src="media/fit-data.js" defer></script>
-<script src="media/fitting.js" defer></script>
+<link rel="stylesheet" href="media/lab.css">
+<script src="media/lab.js" defer></script>
 </head>
 <body>
 <main>
@@ -17,33 +17,50 @@
 <h1><span class="logo">MG<span>4D</span></span><span class="title">Training-Free Spatiotemporal Multigrid Optimization<br> for Online 4D Gaussian Splatting</span></h1>
 <figure class="hero"><video muted playsinline loop preload="auto" src="media/showcase.mp4" poster="media/showcase.jpg" aria-label="Estimated Gaussian motion in juggling, basketball and softball at K = 50"></video>
 <button id="motion" aria-label="Pause trajectories" title="Pause trajectories">Ⅱ</button></figure>
+<div id="heroSpace" hidden></div><div class="heroOptions"><button id="heroToggle">Explore in 3D ↗</button></div>
 <p class="intro"><b style="display:block;text-wrap:balance">Different 3D motions can produce nearly identical images.</b>Nearby points on the same surface tend to move together.<br> MG4D uses this geometric prior to guide both optimization and prediction.</p>
 </header>
+<section id="lab">
+<h2>Motion in 3D</h2>
+<p>Follow a hand through a wave. The fingers move separately, while the sleeve follows the arm. Drag either view to explore the same motion at the level of <b>individual Gaussians</b> and <b>shared anchors</b>.</p>
+<div class="takes" aria-label="Choose a capture"></div>
+<div class="toolbar"><strong id="sceneTitle"></strong><div class="switch"><button id="trails" aria-pressed="true">Trails</button><button id="autoSpin" aria-pressed="false">Auto orbit</button><button id="homeCam">Reset view</button></div></div>
+<div class="duet" id="space"><figure><canvas width="760" height="640" tabindex="0" aria-label="Rotate Gaussian trajectories"></canvas><b>L1 <span>Gaussians</span></b></figure><figure><canvas width="760" height="640" tabindex="0" aria-label="Rotate anchor trajectories"></canvas><b>L2 <span>Anchors</span></b></figure><output>Loading 3D tracks…</output></div>
+<div class="transport" id="spacetime"><button aria-label="Play or pause motion">Ⅱ</button><input type="range" aria-label="Motion frame" min="0" max="100" value="0"><output></output><button aria-label="Zoom out">−</button><button aria-label="Zoom in">+</button></div>
+<figcaption>Drag to orbit · Shift + scroll to zoom · Double-click to reset. Colored trails trace selected moving regions. The right view shows weighted neighborhood centers.</figcaption>
+</section>
+<section id="race">
+<h2>The same frame or the same time?</h2>
+<p>Compare a held-out view at the <b>same frame</b> to judge detail. Then switch to <b>simulated time</b> to see how far each method gets on the same clock.</p>
+<div class="takes" aria-label="Choose a comparison sequence"></div>
+<div class="toolbar"><div class="switch" id="alignment"></div><div class="switch"><label for="against">Compare with</label><select id="against"></select></div></div>
+<div id="startup" hidden><label><input type="checkbox"> Include the first update</label></div>
+<div id="lane" class="comparison"></div>
+<div class="transport" id="clock"><button aria-label="Play or pause comparison">Ⅱ</button><input aria-label="Comparison position" type="range" min="0" max="1000" value="0"><output></output><button>Replay</button></div>
+<figcaption id="clockNote"></figcaption>
+<details><summary>All methods on this sequence</summary>
+<div class="overflow"><table><thead><tr><th>Method</th><th>Full PSNR ↑</th><th>FG PSNR ↑</th><th>Mean update ↓</th><th>Clip time ↓</th></tr></thead><tbody id="board"></tbody></table></div>
+<p>Each method starts from the same frame-zero model. We fit 12 views and evaluate the 13th at 640 × 640. K = 25 counts training views per frame. Learn2Splat batches up to four views, L-BFGS uses five views per step. Baselines use our streaming adapters. The timer covers the per-frame update on an RTX 4090, excluding image loading, evaluation and video playback. Runs used separate devices. The table includes the first update, which can include kernel compilation. Scores are computed before video compression over frames 1 through the end.</p>
+<p>The 3D preview interpolates sampled positions from a separate run with the same settings. The front view overlays tracks on the rendered sequence. Orbiting reveals 21,000 Gaussian centers with first-frame colors and 128 selected trajectories per level. The comparison uses the full rendered outputs.</p>
+</details>
+</section>
 
 <section>
-<h2>Two levels of motion</h2>
-<p>Consider the basketball above. Its outline gives a clear cue to motion, while a patch of uniform color inside can look unchanged. In online 4D Gaussian Splatting, this ambiguity matters twice. With few updates, Gaussians at the edge can leave the interior behind. Between updates, small errors in individual motion estimates can pull neighbors apart.</p>
+<h2>Why share motion?</h2>
+<p>Consider the basketball in the opening film. Its outline gives a clear cue to motion, while a patch of uniform color inside can look unchanged. In online 4D Gaussian Splatting, this ambiguity matters twice. With few updates, Gaussians at the edge can leave the interior behind. Between updates, small errors in individual motion estimates can pull neighbors apart.</p>
 <p><b>Motion can be simpler than appearance.</b> Thousands of Gaussians may describe a sleeve, yet most of them follow the same arm. MG4D uses 3D anchors to capture that shared motion. Individual Gaussians retain the freedom to model details such as a wrinkle at the elbow.</p>
 <div class="visual" data-studio="0" aria-label="Interactive Gaussian and anchor trajectories"></div>
 <figcaption>Each Gaussian connects to four of the 4,096 anchors selected in the first frame. These connections stay fixed. Drag to rotate both views or hover over an anchor to see its neighborhood. The opening video uses 50 steps per frame.</figcaption>
 </section>
 
 <section id="fit">
-<h2>Gaussian Fitting Example</h2>
-<p>Both fits start from the same points and minimize the same density error. The two-level optimizer has an <b>inductive bias</b> toward coordinated motion. With just one step per frame, watch how shared updates help the points keep up as the target changes shape.</p>
-<div class="toolbar"><div class="switch" id="fitCases" aria-label="Moving target"></div><div class="switch" id="fitBudget" aria-label="Updates per frame"></div></div>
-<div class="fits">
-<figure><h4>Independent updates</h4><canvas width="1080" height="720" aria-label="Independent NAdam tracking"></canvas></figure>
-<figure><h4>MG4D · Two levels</h4><canvas width="1080" height="720" aria-label="Two-level NAdam tracking"></canvas></figure>
-</div>
-<div class="transport"><button aria-label="Play fitting">▶</button><input type="range" aria-label="Target frame" min="0" max="60" value="0"><output></output><button id="restartFit">Replay</button></div>
-<div class="legend fitLegend"><span><i></i> Moving target</span><span>● Gaussian</span><b>◉ Anchor</b></div>
-<figcaption>2D illustration · The dashed outline follows the target. Both error curves use the same scale. Lower is better.</figcaption>
-<details><summary>How the example works</summary>
-<p>Each frame starts from the previous fit. Both methods adjust the centers of equal-width Gaussians using NAdam, retaining 70% of the second moment between frames. MG4D also pools gradients at the anchors and combines the local and interpolated directions with weights 0.5 and 2.5. Each point keeps the same four anchor neighbors. The Gaussian standard deviation is 0.45 times the initial point spacing.</p>
-<p>We divide the integrated squared difference between the fitted and target densities by the target’s squared norm. For each shape and step budget, we select each method’s learning rate separately from the same grid of 33 rates to minimize mean error over 60 frames.</p>
-<p id="fitSettings"></p></details>
-</section>
+<h2>Fitting a moving shape</h2>
+<p>What happens when only a few points see a strong gradient? Both fits start from the same 3D points and track the same moving density. The two-level update lets a point borrow motion from its neighbors.</p>
+<div class="toolbar"><div class="switch" id="fitCases"></div><div class="switch" id="fitBudget"></div></div>
+<div class="duet" id="sculpt"><figure><canvas width="760" height="640" tabindex="0" aria-label="Independent fitting in 3D"></canvas><b>Independent</b><output></output></figure><figure><canvas width="760" height="640" tabindex="0" aria-label="Two-level fitting in 3D"></canvas><b>Two levels</b><output></output></figure></div>
+<div class="transport" id="fitTime"><button aria-label="Play or pause fitting">Ⅱ</button><input type="range" aria-label="Target frame" min="0" max="72" value="0"><output></output><button>Replay</button></div>
+<figcaption>Drag to rotate · Pale dots mark the target. Colored points show the fitted density. The error is the squared distance between the two density fields, normalized by the target energy.</figcaption>
+<details><summary>How the example works</summary><p>This 3D illustration fits a mixture of isotropic Gaussians with a common width. We integrate the squared density error analytically and differentiate it with respect to the centers. Both panels use NAdam. The right panel also aggregates gradients at fixed anchors and interpolates their updates back to the points. The target moves after the selected number of steps.</p></details></section>
 <section>
 <h2>How a local correction moves a group</h2>
 <p>On a keyframe, each anchor sums the weighted gradients of its neighbors. A strong signal at an edge can then move points deep inside the object. In this frame of Juggling, each step combines a <b class="cyan">shared correction</b> with an <b class="orange">individual adjustment</b>.</p>

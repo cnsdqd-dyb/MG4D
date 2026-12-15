@@ -153,7 +153,7 @@ function field(f,coarse){
  for(const q of pts){q[0]+=mx;q[1]+=my}
  if(!coarse)probePts=pts
  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H)
- label(coarse?'L₁   Anchor correction':'L₀   Fine correction',36,64,39,col,'left',650)
+ label(coarse?'L₂   Anchor correction':'L₁   Fine correction',36,64,39,col,'left',650)
  label(coarse?'Shared motion projected to Gaussians':'Individual Gaussian updates',36,106,24,muted)
  label('Step '+step+' / 25',916,62,27,'#23324b','right',600,true)
  label('Frame '+n2(f),916,103,23,muted,'right',500,true)
@@ -202,7 +202,7 @@ function draw(pos){
    if(tab===1)field(f,j)
    else{
     panel(pos,w,k)
-    label(['','L₀    /    Fine Gaussians','L₁    /    Coarse anchors','L₀ + L₁    /    Overlay'][k],36,60,34,k===2?'#2154a9':'#141c2b','left',600)
+    label(['','L₁    /    Fine Gaussians','L₂    /    Coarse anchors','L₁ + L₂    /    Overlay'][k],36,60,34,k===2?'#2154a9':'#141c2b','left',600)
     label(k===2?data.nodes.length+' foreground anchors   ·   4,096 total':data.n.toLocaleString('en-US')+' foreground samples   ·   '+data.total.toLocaleString('en-US')+' total',36,98,22,'#5a6d85','left',500,true)
     label(data.label+'   /   '+data.setting,36,924,23,'#415574','left',500,true)
    }
@@ -334,7 +334,7 @@ async function choose(i){
  $('cam').hidden=i===2;$('race').hidden=i!==2;$('factor').hidden=i!==1;$('modeNote').hidden=true;$('fieldbar').hidden=i!==1;$('clips').hidden=i!==2;$('bset').hidden=i!==2
  $('modeNote').textContent=i===1?'Juggling   /   S1 · K25    ·    vector scale':'Juggling    /    test camera 01    ·    RTX 4090'
  $('help').textContent=['Drag to rotate   ·   Hover an anchor to see its support','Click a point to inspect it   ·   Drag to rotate','Replay of recorded update times   ·   Space to play or pause'][i]
- $('desc').textContent=['L₀ shows individual Gaussian centers. L₁ shows foreground centroids pooled with the model’s fixed weights. Lines between nearby anchors give spatial context. The S1 view interpolates odd frames. S2 includes predicted frames. In Football, use Fit full scene to see points drifting above the players.','Gray points mark predicted positions. Arrows show cumulative corrections at the selected step. Both layers share a scale and a set of 800 foreground samples. Mean lengths are unscaled. Choose a frame and replay its 25 recorded steps, or select All frames to see final corrections over time.','Same frame aligns all outputs. Step budget compares 10, 25 and 50 optimization steps at stride 1. Fast uses stride 2. Measured time advances each method after its recorded update, starting at frame 1. Rates include the first update and exclude loading, evaluation and display. Foreground PSNR uses the uncropped test view. Fast alternates optimization with prediction after frame 2.'][i]
+ $('desc').textContent=['L₁ shows individual Gaussian centers. L₂ shows foreground centroids pooled with the model’s fixed weights. Lines between nearby anchors give spatial context. The S1 view interpolates odd frames. S2 includes predicted frames. In Football, use Fit full scene to see points drifting above the players.','Gray points mark predicted positions. Arrows show cumulative corrections at the selected step. Both layers share a scale and a set of 800 foreground samples. Mean lengths are unscaled. Choose a frame and replay its 25 recorded steps, or select All frames to see final corrections over time.','Same frame aligns all outputs. Step budget compares 10, 25 and 50 optimization steps at stride 1. Fast uses stride 2. Measured time advances each method after its recorded update, starting at frame 1. Rates include the first update and exclude loading, evaluation and display. Foreground PSNR uses the uncropped test view. Fast alternates optimization with prediction after frame 2.'][i]
  $('time').min=i===1?1:0;$('time').max=148
  if(i===1){await openScene(1);angle=1.17;zoom=1;pickFrame(UP.chosen?UP.chosen.indexOf(120):-1);sp=.5;$('speed').textContent='0.5×'}
  if(i===0&&saved){let [id,s,pt,y,a,z,isWide]=saved;await openScene(id);if(data.stride!==s)await openScene(id,true);framePlayers(isWide);t=pt;angle=y;tilt=a;zoom=z}
