@@ -77,3 +77,13 @@
  #pt-comp{line-height:1.4}
  #pt-table button,#budgets button{font-size:13px;padding:8px 11px}
 }
+.pt-filters{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+#pareto .toolbar{gap:8px}
+#pt-plot [data-id]:focus-visible .pt-ring{opacity:.44}
+@media(max-width:1050px){#pareto .toolbar{justify-content:center}}
+@media(max-width:650px){
+ #pt-scene{width:auto;max-width:52vw;order:0}
+ .pt-filters{width:100%}
+ #pt-k{max-width:37vw}
+ #budgets button{padding:7px 9px}
+}

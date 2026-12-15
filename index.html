@@ -7,11 +7,11 @@
 <meta name="description" content="MG4D shares motion cues across nearby Gaussians. One set of 3D anchors guides both keyframe fitting and motion prediction in online 4D Gaussian Splatting.">
 <link rel="stylesheet" href="media/page.css">
 <link rel="icon" href="data:,">
-<script src="media/page.js?v=joint4" defer></script>
+<script src="media/page.js?v=compare3a" defer></script>
 <link rel="stylesheet" href="media/lab.css?v=full2">
 <script src="media/lab.js?v=full2" defer></script>
-<link rel="stylesheet" href="media/pareto.css?v=joint4">
-<script defer src="media/pareto.js?v=joint4"></script>
+<link rel="stylesheet" href="media/pareto.css?v=compare3a">
+<script defer src="media/pareto.js?v=compare3a"></script>
 </head>
 <body>
 <main>
@@ -81,10 +81,10 @@
 
 <section id="pareto" aria-labelledby="pt-title">
 <h2 id="pt-title">The speed–quality frontier</h2>
-<p>How much detail can you recover in one frame? Drag the time limit or press play to explore four settings of the same two-level joint solver. Choose LPIPS to compare perceptual error.</p>
+<p>How much detail can you recover in one frame? Drag the time limit to see which method gives the best quality. Compare methods at 10, 25 or 50 training views per frame, or explore the full frontier across budgets.</p>
 <div class="toolbar">
 <div class="switch" id="pt-set" role="group" aria-label="Benchmark"></div>
-<select id="pt-scene" aria-label="Scene"></select>
+<div class="pt-filters"><select id="pt-scene" aria-label="Scene"></select><select id="pt-k" aria-label="Training views per frame"><option value="all">All budgets</option><option value="10">K = 10</option><option value="25">K = 25</option><option value="50">K = 50</option></select></div>
 <div class="switch" id="pt-metric" role="group" aria-label="Quality metric"></div>
 </div>
 <div id="pt-body">
@@ -106,9 +106,10 @@
 <div class="overflow"><table aria-label="Measurements for the selected scenes"><thead><tr><th>Setting</th><th>Full PSNR ↑</th><th id="pt-roi">Region PSNR ↑</th><th>SSIM ↑</th><th>LPIPS ↓</th><th>ms / frame ↓</th></tr></thead><tbody id="pt-list"></tbody></table></div>
 <p>Fast uses 10 steps on frame 1 and each even frame, then predicts the intervening frames without looking ahead. K10, K25 and K50 fit every frame. Averages give equal weight to each scene and include predicted frames. Each plotted setting covers every selected scene.</p>
 <p>On N3DV and MeetRoom we evaluate 299 frames on one held-out view. On CMU Panoptic we evaluate 149 frames on four held-out views. Region PSNR uses dynamic pixels on the first two datasets and foreground on Panoptic. Full-image SSIM covers every frame. We compute full-image LPIPS with AlexNet every 15 frames and on the final frame.</p>
-<p>For the nine motions we evaluate the held-out view at 640 × 640. SSIM and LPIPS use every frame from the RGB PNGs before video encoding. PSNR comes from the original evaluation logs. The seven comparison methods use a budget of 25 training views per frame.</p>
+<p>For the nine motions we evaluate the held-out view at 640 × 640. SSIM and LPIPS use every frame from the RGB PNGs before video encoding. PSNR comes from the original evaluation logs. Each of the nine comparison methods runs at all three budgets.</p>
+<p>These comparisons use streaming adaptations with the same frame-zero model for each scene. K counts training views, including repeated views. Learn2Splat starts from the previous frame and uses the joint checkpoint with up to four views per update. L-BFGS uses five. 3DGS²-TR starts from the previous frame and uses extra probes to estimate curvature. Adam and C-AdamW use linear extrapolation on N3DV and MeetRoom and start from the previous frame on Panoptic and the nine motions. On Panoptic, scale and opacity stay fixed, and color is represented as RGB. C-AdamW uses zero weight decay. On the nine motions we also test C-Lion at one-third of the Adam learning rates.</p>
 <p>Time is the mean recorded update time on an RTX 4090, including the first update and excluding quality evaluation and playback. Timings include any wait for training views during an update. The step curve shows the best measurement available at each time limit.</p>
-<div class="downloads"><a download href="media/mg4d-scenes.csv?v=joint4">All settings and scores by scene ↓</a></div>
+<div class="downloads"><a download href="media/mg4d-scenes.csv?v=compare3a">All settings and scores by scene ↓</a></div>
 </details>
 </section>
 
@@ -124,13 +125,13 @@
 </section>
 <section id="results">
 <h2>Main results</h2>
-<p>We evaluate the two-level joint solver on 15 scenes. Compare methods at the same step count, or select all four MG4D settings to see how the budget affects reconstruction quality.</p>
+<p>We compare the two-level joint solver with Adam and HiCoM across 15 scenes. 3DGS²-TR also covers N3DV and MeetRoom. Compare methods at the same view budget, or select all four MG4D settings to see how the budget affects reconstruction quality.</p>
 <div class="toolbar"><div class="switch" id="pt-table" role="group" aria-label="Table metrics"></div><div class="switch" id="budgets" role="group" aria-label="Step count"></div></div>
 <div class="overflow"><table aria-label="Reconstruction quality by dataset">
 <thead><tr><th></th><th colspan="2">N3DV</th><th colspan="2">MeetRoom</th><th colspan="2">CMU Panoptic</th></tr><tr id="pt-cols"></tr></thead>
 <tbody id="numbers"></tbody></table></div>
-<figcaption>N3DV · 6 scenes &nbsp; / &nbsp; MeetRoom · 3 scenes &nbsp; / &nbsp; CMU Panoptic · 6 scenes, four held-out cameras. Bold marks the best value in each column. Lower LPIPS means less perceptual error. A dash marks an unreported result.</figcaption>
-<div class="downloads"><a href="media/mg4d-scenes.csv?v=joint4" download>Joint solver and baselines · All scenes ↓</a></div>
+<figcaption>N3DV · 6 scenes &nbsp; / &nbsp; MeetRoom · 3 scenes &nbsp; / &nbsp; CMU Panoptic · 6 scenes, four held-out cameras. Bold marks the best value in each column. Lower LPIPS means less perceptual error.</figcaption>
+<div class="downloads"><a href="media/mg4d-scenes.csv?v=compare3a" download>Joint solver and baselines · All scenes ↓</a></div>
 <article>
 <h3>Spatial ablation</h3>
 <p>How much does the shared update contribute? Holding velocity initialization and second-moment carryover fixed, adding a single anchor level raises dynamic PSNR from <b>23.83 to 27.16 dB</b>. Two additional levels bring no further gain in this test.</p>
@@ -154,7 +155,7 @@
 <details><summary>Experiment settings and data</summary>
 <p>Each timing refers to the stage shown. Playback is a replay of recorded results. Foreground PSNR uses the reference foreground mask. Dynamic PSNR uses the change in RGB from frame zero. Image crops affect the display only.</p>
 <p>Learn2Splat uses the frozen joint checkpoint in a streaming adapter. Timings include anchor setup, optimization and one render. StreamSplat uses a two-level image grid with a geometry learning rate of one quarter of the default. The opening film shows selected K = 50 trajectory segments from Juggling, Basketball and Softball in slow motion. The pass highlights fast-moving trajectories. The full sequences appear in the six-scene gallery.</p>
-<div class="downloads"><a download href="media/mg4d-scenes.csv?v=joint4">Four budgets ↓</a><a download href="media/updates.csv">Original replay ↓</a><a download href="media/tracking.csv">Original K = 50 ↓</a><a download href="media/transfer.csv">Learn2Splat ↓</a><a download href="media/applications.csv">StreamSplat ↓</a></div>
+<div class="downloads"><a download href="media/mg4d-scenes.csv?v=compare3a">Four budgets ↓</a><a download href="media/updates.csv">Original replay ↓</a><a download href="media/tracking.csv">Original K = 50 ↓</a><a download href="media/transfer.csv">Learn2Splat ↓</a><a download href="media/applications.csv">StreamSplat ↓</a></div>
 </details>
 </footer>
 </main>

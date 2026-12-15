@@ -5,6 +5,7 @@ const plot=el('plot'), svg=plot.querySelector('svg'), slider=el('limit'), scene=
 const blue='#1764dc', ink='#253348', grey='#64758b', amber='#b86021'
 const datasets={n3dv:'N3DV',meetroom:'MeetRoom',panoptic:'CMU Panoptic',motions:'Nine motions'}
 const names={flame_steak:'Flame steak',cut_roasted_beef:'Cut roasted beef',cook_spinach:'Cook spinach',sear_steak:'Sear steak',coffee_martini:'Coffee martini',flame_salmon_1:'Flame salmon',discussion:'Discussion',trimming:'Trimming',vrheadset:'VR headset',basketball:'Basketball',boxes:'Boxes',tennis:'Tennis',juggle:'Juggling',softball:'Softball',football:'Football',C:'Wave',G:'Salute',E:'Bow',A:'Turn',B:'Walk',D:'Cheer',F:'Fold arms',H:'Laugh',I:'Praise'}
+const budget=el('k')
 const mainSets=Object.keys(datasets).slice(0,3),ours=['fast','mg10','mg25','mg50']
 const keyFor=(method,k,s)=>method==='MG4D'?(s===2?'fast':'mg'+k):method+k
 const digits=k=>k==='ms'?1:['lpips','ssim'].includes(k)?4:2
@@ -19,7 +20,7 @@ function parse(text){
   const [ds,id,method,k,s,n,region,p,q,ss,lp,images,ms]=line.split(',')
   const key=keyFor(method,k,+s),isOurs=ours.includes(key)
   const name=method==='3DGS2TR'?'3DGS²-TR':method
-  const label=isOurs?'MG4D · '+(key==='fast'?'Fast':'K'+k):name+(ds==='motions'?'':' · K'+k)
+  const label=isOurs?'MG4D · '+(key==='fast'?'Fast':'K'+k):name+' · K'+k
   const r={key,ds,id,method,k,label,ours:isOurs,ms:+ms,full:+p,dyn:+q,ssim:+ss,lpips:+lp}
   if(!names[id]||!datasets[ds]||!Number.isFinite(r.full+r.dyn+r.ssim+r.lpips+r.ms)||!+images||!+n)throw Error('Invalid measurement')
   return r
@@ -39,8 +40,8 @@ function aggregate(ids){
 }
 function table(){
  const sets=mainSets.map(ds=>aggregate(sceneIds([ds])))
- const k=tableBudget===0?25:10
- const keys=tableBudget===2?ours:['Adam'+k,'3DGS2TR'+k,'HiCoM'+k,'mg'+k]
+ const k=[25,10,50][tableBudget]
+ const keys=tableBudget===3?ours:['Adam'+k,'HiCoM'+k,'3DGS2TR'+k,'mg'+k]
  const cols=tableMode?['ssim','lpips']:['full','dyn']
  const header=tableMode?['SSIM ↑','LPIPS ↓']:['Full ↑','Dynamic ↑']
  el('cols').innerHTML='<th>Method</th>'+sets.map((_,i)=>header.map(x=>'<th>'+(i===2?x.replace('Dynamic','Foreground'):x)+'</th>').join('')).join('')
@@ -54,7 +55,7 @@ function table(){
    const s=fmt(v,field)
    return '<td>'+(v===top?'<strong>'+s+'</strong>':s)+'</td>'
   }).join('')
-  return '<tr'+(own&&tableBudget!==2?' class="tint"':'')+'><td>'+(tableBudget===2?title:title.split(' · ')[0])+'</td>'+td+'</tr>'
+  return '<tr'+(own&&tableBudget!==3?' class="tint"':'')+'><td>'+(tableBudget===3?title:title.split(' · ')[0])+'</td>'+td+'</tr>'
  }).join('')
 }
 function select(i){
@@ -77,19 +78,21 @@ function update(reset=false){
  const roi=types.size>1&&types.has('panoptic')?'Region':types.has('panoptic')||suite?'Foreground':'Dynamic'
  el('roi').textContent=roi+' PSNR ↑'
  el('metric').children[1].textContent=roi
- el('note').textContent=(suite?'Nine motions · 640 × 640, held-out view. ':types.size===3?'N3DV, MeetRoom and CMU Panoptic · Equal weight per scene. ':datasets[[...types][0]]+' · '+(ids.length===1?names[ids[0]]:ids.length+' scenes')+'. ')+(metric==='lpips'?'LPIPS (AlexNet) measures perceptual error. Lower is better. ':metric==='dyn'&&roi==='Region'?'Region PSNR combines dynamic pixels on N3DV and MeetRoom with foreground on Panoptic. ':'')+'Fast fits every other frame at K = 10 after frame 1. Predicted frames count toward quality and time.'
+ el('note').textContent=(suite?'Nine motions · 640 × 640, held-out view. ':types.size===3?'N3DV, MeetRoom and CMU Panoptic · Equal weight per scene. ':datasets[[...types][0]]+' · '+(ids.length===1?names[ids[0]]:ids.length+' scenes')+'. ')+(metric==='lpips'?'LPIPS (AlexNet) measures perceptual error. Lower is better. ':metric==='dyn'&&roi==='Region'?'Region PSNR combines dynamic pixels on N3DV and MeetRoom with foreground on Panoptic. ':'')+(budget.value==='all'?'Blue circles show MG4D. Select a comparison method to highlight its budgets.':'All methods use '+budget.value+' training views per frame.')
  const sign=metric==='lpips'?-1:1
- rows=aggregate(ids).map(r=>({...r,q:r[metric],score:sign*r[metric]})).sort((a,b)=>a.ms-b.ms||b.score-a.score)
+ const all=budget.value==='all',k=all?'25':budget.value
+ const previous=rows.find(r=>r.key===base.value)
+ rows=aggregate(ids).filter(r=>all||(r.k===k&&r.key!=='fast')).map(r=>({...r,q:r[metric],score:sign*r[metric]})).sort((a,b)=>a.ms-b.ms||b.score-a.score)
  const chosen=base.value
  base.replaceChildren()
  for(const r of [...rows].sort((a,b)=>Number(b.ours)-Number(a.ours)||a.label.localeCompare(b.label,undefined,{numeric:true})))base.add(new Option(r.label,r.key))
- const ref=suite?'Adam25':'HiCoM25'
- base.value=[chosen,ref,'mg25'].find(key=>rows.some(r=>r.key===key))||rows[0].key
+ const ref='HiCoM'+k
+ base.value=[chosen,previous?keyFor(previous.method,k,1):'',ref,'mg'+k].find(key=>rows.some(r=>r.key===key))||rows[0].key
  front=[]
  for(const r of rows)if(!front.length||r.score>front.at(-1).score)front.push(r)
  slider.min=Math.ceil(rows[0].ms)
  slider.max=Math.ceil(rows.at(-1).ms/50)*50
- if(reset===true)slider.value=Math.ceil(rows.find(r=>r.key==='mg25').ms/25)*25
+ if(reset===true)slider.value=Math.ceil(rows.find(r=>r.key==='mg'+k).ms/25)*25
  el('list').innerHTML=rows.map(r=>'<tr'+(r.ours?' class="tint"':'')+'><td>'+r.label+'</td>'+['full','dyn','ssim','lpips','ms'].map(k=>'<td>'+fmt(r[k],k)+'</td>').join('')+'</tr>').join('')
  el('unit').textContent=metricUnit(metric)
  render()
@@ -155,10 +158,15 @@ function render(){
  const occupied=rows.map(r=>[r.x-11,r.y-11,r.x+11,r.y+11])
  const overlaps=b=>occupied.some(a=>b[0]<a[2]&&b[2]>a[0]&&b[1]<a[3]&&b[3]>a[1])
  const labels=[],leaders=[]
- const priority=r=>r.ours?2:r.key===base.value?1:0
+ const ref=rows.find(r=>r.key===base.value)?.method
+ const priority=r=>r.ours?4:r.key===base.value?3:r.method===ref?2:front.includes(r)?1:0
+ const highlight=rows.filter(r=>!r.ours&&r.method===ref)
+ if(highlight.length>1)s+='<polyline fill="none" stroke="'+amber+'" opacity=".6" stroke-width="1.4" stroke-dasharray="3 3" points="'+highlight.map(r=>r.x+','+r.y).join(' ')+'"/>'
  for(const r of [...rows].sort((a,b)=>priority(b)-priority(a))){
-  const c=r.ours?blue:r.key===base.value?amber:ink
-  const caption=r.label.replace(' · ',' ')
+  if(budget.value==='all'&&!priority(r)&&r.k!=='25')continue
+  if(small&&rows.length>11&&!priority(r))continue
+  const c=r.ours?blue:r.method===ref?amber:ink
+  const caption=budget.value==='all'?r.label.replace(' · ',' '):r.label.split(' · ')[0]
   const w=caption.length*size*.56+4
   for(const [dx,dy] of [[0,-23],[0,24],[1,-17],[-1,-17],[1,19],[-1,19],[1,0],[-1,0],[0,-40],[0,42],[1,38],[-1,38],[1,-40],[-1,-40],[0,59],[0,-59],[1,60],[-1,60]]){
    const lx=Math.max(l,Math.min(right-w,r.x+(dx>0?13:dx<0?-13-w:-w/2)))
@@ -172,7 +180,7 @@ function render(){
  }
  s+=leaders.join('')+labels.join('')
  for(const r of [...rows].sort((a,b)=>priority(a)-priority(b))){
-  const c=r.ours?blue:r.key===base.value?amber:grey
+  const c=r.ours?blue:r.method===ref?amber:grey
   s+='<g data-id="'+r.key+'" transform="translate('+r.x+' '+r.y+')" tabindex="0" role="button" aria-label="'+r.label+', '+value(r.q)+', '+num(r.ms,1)+' ms. Set budget.">'+
    '<circle class="pt-ring" fill="'+c+'" r="13"/><circle r="11" fill="transparent"/>'+
    (r.ours?'<circle r="7"':'<rect x="-6" y="-6" width="12" height="12" rx="3"')+' stroke="white" stroke-width="2" fill="'+c+'"/></g>'
@@ -195,7 +203,7 @@ function render(){
 }
 function pick(r){
  stop();slider.value=Math.ceil(r.ms)
- if(!front.includes(r)){base.value=r.key;render();svg.querySelector('[data-id="'+r.key+'"]').focus({preventScroll:true})}else refresh()
+ if(!r.ours){base.value=r.key;render();svg.querySelector('[data-id="'+r.key+'"]').focus({preventScroll:true})}else refresh()
 }
 function move(e){
  const p=e.clientX-svg.getBoundingClientRect().left
@@ -213,6 +221,7 @@ svg.onpointermove=e=>{if(drag===e.pointerId)move(e)}
 svg.onlostpointercapture=()=>drag=null
 slider.oninput=()=>{stop();refresh()}
 scene.onchange=update
+budget.onchange=()=>update(true)
 base.onchange=()=>{stop();render()}
 el('play').onclick=()=>{
  if(raf){stop();pausedAt=+slider.value;el('play').title='Resume time sweep';el('play').setAttribute('aria-label','Resume time sweep');return}
@@ -237,18 +246,21 @@ const entrance=new IntersectionObserver(entries=>{
 entrance.observe(plot)
 async function boot(){
  try{
-  const response=await fetch('media/mg4d-scenes.csv?v=joint4')
+  const response=await fetch('media/mg4d-scenes.csv?v=compare3a')
   if(!response.ok)throw Error(response.status)
   data=parse(await response.text())
   if(sceneIds(mainSets).length!==15||sceneIds(['motions']).length!==9)throw Error('Incomplete data')
   for(const id of Object.keys(names)){
    const a=data.filter(r=>r.id===id)
+   const methods=new Set(a.map(r=>r.method))
+   if(methods.size!==(a[0].ds==='motions'?10:a[0].ds==='panoptic'?3:4)||a.length!==3*methods.size+1)throw Error('Missing method')
+   for(const method of methods)if(!['10','25','50'].every(k=>a.some(r=>r.method===method&&r.k===k&&r.key!=='fast')))throw Error('Unpaired results')
    if(new Set(a.map(r=>r.key)).size!==a.length||!ours.every(k=>a.some(r=>r.key===k)))throw Error('Incomplete budgets')
   }
   group(el('set'),['15 scenes','Nine motions'],select)
   group(el('metric'),['Full PSNR','Region','SSIM','LPIPS'],i=>{metric=['full','dyn','ssim','lpips'][i];update()})
   group(el('table'),['PSNR (dB) ↑','SSIM & LPIPS'],i=>{tableMode=i;table()})
-  group(document.getElementById('budgets'),['K = 25','K = 10','All MG4D'],i=>{tableBudget=i;table()})
+  group(document.getElementById('budgets'),['K = 25','K = 10','K = 50','All MG4D'],i=>{tableBudget=i;table()})
   select(0);table()
   slider.disabled=el('play').disabled=false
  }catch(err){
