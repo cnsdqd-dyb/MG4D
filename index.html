@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MG4D · Online 4D Gaussian Splatting</title>
+<meta name="description" content="An interactive study of multigrid optimization for streaming 4D Gaussian splatting.">
+<link rel="stylesheet" href="media/page.css">
+<link rel="icon" href="data:,">
+<script src="media/page.js" defer></script>
+<script src="media/fit-data.js" defer></script>
+<script src="media/fitting.js" defer></script>
+</head>
+<body>
+<main>
+<header>
+<h1><span class="logo">MG<span>4D</span></span><span class="title">Training-Free Spatiotemporal Multigrid Optimization<br> for Online 4D Gaussian Splatting</span></h1>
+<figure class="hero"><video muted playsinline loop preload="auto" src="media/showcase.mp4" poster="media/showcase.jpg" aria-label="Estimated Gaussian motion in juggling, basketball and softball at K = 50"></video>
+<button id="motion" aria-label="Pause trajectories" title="Pause trajectories">Ⅱ</button></figure>
+<p class="intro">MG4D tracks moving scenes with a single set of 3D anchors.<br> The same anchors guide optimization on keyframes and predict motion in between.</p>
+</header>
+
+<section>
+<h2>Two levels of motion</h2>
+<p>Individual Gaussians capture fine detail. A coarser set of 4,096 anchors shares motion across neighboring Gaussians. Drag to rotate both views, or hover over an anchor to see the points it influences.</p>
+<div class="visual" data-studio="0" aria-label="Interactive Gaussian and anchor trajectories"></div>
+<figcaption>The opening video uses 50 steps per frame (<i>K</i> = 50). The right view shows the centers of foreground regions supported by the anchors. Colored trails follow estimated motion.</figcaption>
+</section>
+
+<section id="fit">
+<h2>Gaussian Fitting Example</h2>
+<p>Can a few updates keep up with a moving silhouette? Both fits start with the same Gaussians. Independent updates follow each point’s gradient. MG4D uses anchors to share motion across the shape as it moves and bends.</p>
+<div class="toolbar"><div class="switch" id="fitCases" aria-label="Moving target"></div><div class="switch" id="fitBudget" aria-label="Updates per frame"></div></div>
+<div class="fits">
+<figure><h4>Independent updates</h4><canvas width="1080" height="720" aria-label="Independent NAdam tracking"></canvas></figure>
+<figure><h4>MG4D · Two levels</h4><canvas width="1080" height="720" aria-label="Two-level NAdam tracking"></canvas></figure>
+</div>
+<div class="transport"><button aria-label="Play fitting">▶</button><input type="range" aria-label="Target frame" min="0" max="60" value="0"><output></output><button id="restartFit">Replay</button></div>
+<div class="legend fitLegend"><span><i></i> Moving target</span><span>● Gaussian</span><b>◉ Anchor</b></div>
+<figcaption>2D illustration · The dashed outline follows the target. Both error curves use the same scale. Lower is better.</figcaption>
+<details><summary>How the example works</summary>
+<p>Each frame starts from the previous fit. Both methods adjust the centers of equal-width Gaussians using NAdam, retaining 70% of the second moment between frames. MG4D also pools gradients at the anchors and combines the local and interpolated directions with weights 0.5 and 2.5. Each point keeps the same four anchor neighbors. The Gaussian standard deviation is 0.45 times the initial point spacing.</p>
+<p>We divide the integrated squared difference between the fitted and target densities by the target’s squared norm. For each shape and step budget, we select each method’s learning rate separately from the same grid of 33 rates to minimize mean error over 60 frames.</p>
+<p id="fitSettings"></p></details>
+</section>
+<section>
+<h2>How the update moves through a scene</h2>
+<p>Watch 25 optimization steps on one frame of Juggling. <b class="orange">Fine updates</b> move individual Gaussians. <b class="cyan">Anchor updates</b> move groups of them together.</p>
+<div class="visual" data-studio="1" aria-label="Interactive update field"></div>
+<figcaption>Click the figure to compare the same neighborhood on both sides. The arrows share a display scale. The reported lengths stay in scene units.</figcaption>
+</section>
+
+<section>
+<h2>Speed and reconstruction quality</h2>
+<p>Compare methods on the same frame, then switch to measured time to see how far each method gets. The step budget <i>K</i> sets the number of optimization steps. The stride <i>S</i> sets how often the model updates.</p>
+<div class="visual" data-studio="2" aria-label="Frame-aligned and time-aligned playback"></div>
+<figcaption>Juggling and Football · 149 frames each · RTX 4090. Update times exclude loading, evaluation and display.</figcaption>
+</section>
+
+<section id="six">
+<h2>Six scenes at <i>K</i> = 50</h2>
+<p>MG4D achieves the highest foreground PSNR in all six of these Panoptic sequences. Select any scene to inspect its reference view and matched crops below.</p>
+<div id="gallery"><button type="button" data-scene="Basketball" aria-pressed="true"><video preload="none" muted playsinline loop poster="media/Basketball.jpg" data-url="media/Basketball.mp4"></video><strong>Basketball</strong><span>27.38 dB</span></button><button type="button" data-scene="Juggling" aria-pressed="false"><video preload="none" muted playsinline loop poster="media/Juggling.jpg" data-url="media/Juggling.mp4"></video><strong>Juggling</strong><span>28.42 dB</span></button><button type="button" data-scene="Football" aria-pressed="false"><video preload="none" muted playsinline loop poster="media/Football.jpg" data-url="media/Football.mp4"></video><strong>Football</strong><span>26.65 dB</span></button><button type="button" data-scene="Tennis" aria-pressed="false"><video preload="none" muted playsinline loop poster="media/Tennis.jpg" data-url="media/Tennis.mp4"></video><strong>Tennis</strong><span>23.83 dB</span></button><button type="button" data-scene="Boxes" aria-pressed="false"><video preload="none" muted playsinline loop poster="media/Boxes.jpg" data-url="media/Boxes.mp4"></video><strong>Boxes</strong><span>28.33 dB</span></button><button type="button" data-scene="Softball" aria-pressed="false"><video preload="none" muted playsinline loop poster="media/Softball.jpg" data-url="media/Softball.mp4"></video><strong>Softball</strong><span>27.67 dB</span></button></div>
+<figcaption>Mean foreground PSNR for MG4D on one held-out view per scene.</figcaption>
+<div class="toolbar"><strong id="picked">Basketball</strong><div class="switch" id="methods"></div></div>
+<video id="k" data-url="media/Compare-Basketball.mp4" controls playsinline muted loop preload="none" poster="media/Compare-Basketball.jpg" aria-label="K equals 50 comparison"></video>
+<details><summary>Six-scene averages</summary><div class="overflow"><table><thead><tr><th>Method</th><th>Full PSNR</th><th>FG PSNR</th><th>Update time</th></tr></thead><tbody><tr><td>Adam</td><td>25.57 dB</td><td>18.78 dB</td><td>400.9 ms</td></tr><tr><td>HiCoM</td><td>29.12 dB</td><td>24.26 dB</td><td>577.8 ms</td></tr><tr class="tint"><td>MG4D</td><td>29.93 dB</td><td>27.05 dB</td><td>471.0 ms</td></tr></tbody></table></div>
+<p>Each method ran once per scene on separate RTX 4090 GPUs. These measurements come from a dedicated six-scene run.</p></details>
+</section>
+<section id="results">
+<h2>Main results</h2>
+<p>We evaluate online reconstruction on 15 scenes with one update per frame. At 25 steps, MG4D improves foreground PSNR over HiCoM by <b>2.25 dB</b> on CMU Panoptic.</p>
+<div class="toolbar"><strong>PSNR (dB) ↑</strong><div class="switch" id="budgets"></div></div>
+<div class="overflow"><table aria-label="Reconstruction quality by dataset">
+<thead><tr><th></th><th colspan="2">N3DV</th><th colspan="2">MeetRoom</th><th colspan="2">CMU Panoptic</th></tr><tr><th>Method</th><th>Full</th><th>Dynamic</th><th>Full</th><th>Dynamic</th><th>Full</th><th>Foreground</th></tr></thead>
+<tbody id="numbers"></tbody></table></div>
+<figcaption>N3DV · 6 scenes &nbsp; / &nbsp; MeetRoom · 3 scenes &nbsp; / &nbsp; CMU Panoptic · 6 scenes, four held-out cameras. Bold indicates the highest PSNR in each column. A dash marks an unreported result.</figcaption>
+<article>
+<h3>Spatial ablation</h3>
+<p>With velocity initialization held fixed, the two-level update adds <b>3.33 dB</b> in dynamic regions over NAdam with second-moment carryover. Adding two more levels gives no further gain.</p>
+<div class="overflow"><table aria-label="Spatial ablation"><thead><tr><th>Update rule</th><th>Full PSNR ↑</th><th>Dynamic PSNR ↑</th><th>Time per frame</th></tr></thead><tbody>
+<tr><td>Adam</td><td>31.30</td><td>22.41</td><td>156.6 ms</td></tr>
+<tr><td>NAdam</td><td>31.48</td><td>22.79</td><td>157.2 ms</td></tr>
+<tr><td>+ Second-moment carryover</td><td>31.88</td><td>23.83</td><td>158.2 ms</td></tr>
+<tr><td>+ Two levels (0.5, 1.0)</td><td>32.45</td><td>25.53</td><td>160.4 ms</td></tr>
+<tr class="tint"><td>MG4D · Two levels (0.5, 2.5)</td><td><strong>32.86</strong></td><td><strong>27.16</strong></td><td>160.6 ms</td></tr>
+<tr><td>Four levels · Uniform decay rates</td><td>32.78</td><td>26.75</td><td>161.5 ms</td></tr>
+<tr><td>Four levels · Coarse-to-fine + velocity bounds</td><td>32.72</td><td>26.34</td><td>160.7 ms</td></tr>
+</tbody></table></div>
+<figcaption>Three N3DV scenes · <i>K</i> = 10 · PSNR in dB. All multilevel variants use second-moment carryover.</figcaption>
+</article></section>
+<section class="chapter">
+<h2>Downstream applications</h2>
+<p>Compare each baseline with its MG4D variant on the same frames. Click any full image to move all three crops together.</p>
+<div id="others"></div>
+</section>
+<footer>
+<details><summary>Experiment settings and data</summary>
+<p>Each timing refers to the stage shown. Playback is a replay of recorded results. Foreground PSNR uses the reference foreground mask. Dynamic PSNR uses the change in RGB from frame zero. Image crops affect the display only.</p>
+<p>Learn2Splat uses the frozen joint checkpoint in a streaming adapter. Timings include anchor setup, optimization and one render. StreamSplat uses a two-level image grid with a geometry learning rate of one quarter of the default. The opening film shows selected K = 50 trajectory segments from Juggling, Basketball and Softball in slow motion. The pass highlights fast-moving trajectories. The full sequences appear in the six-scene gallery.</p>
+<div class="downloads"><a download href="media/updates.csv">Step budgets ↓</a><a download href="media/tracking.csv">K = 50 ↓</a><a download href="media/transfer.csv">Learn2Splat ↓</a><a download href="media/applications.csv">StreamSplat ↓</a></div>
+</details>
+</footer>
+</main>
+</body></html>
