@@ -9,7 +9,7 @@
 <link rel="icon" href="data:,">
 <script src="media/page.js?v=room6" defer></script>
 <link rel="stylesheet" href="media/lab.css?v=full2">
-<script src="media/lab.js?v=fitOrbit1" defer></script>
+<script src="media/lab.js?v=fitHistory2" defer></script>
 <link rel="stylesheet" href="media/pareto.css?v=compare3">
 <script defer src="media/pareto.js?v=cal5"></script>
 </head>
@@ -51,13 +51,13 @@
 
 <section id="fit">
 <h2>Fitting a moving shape</h2>
-<p>How much motion can one update recover? Four optimizers track the same moving density from identical starting points. Color marks each point’s starting position in 3D.</p>
+<p>All four methods start from the same shape. With one step per frame, MG4D uses past motion to predict where each point will move before fitting the next target. Color marks each point’s initial position in 3D.</p>
 <div class="toolbar"><div class="switch" id="fitCases" aria-label="Target shape"></div><div class="switch" id="fitBudget" aria-label="Steps per frame"></div></div>
 <div id="sculpt"><figure><h4>AdamW</h4><canvas width="640" height="640" tabindex="0" aria-label="Rotate AdamW fit in 3D"></canvas><output></output></figure><figure><h4>3DGS²-TR</h4><canvas width="640" height="640" tabindex="0" aria-label="Rotate 3DGS²-TR fit in 3D"></canvas><output></output></figure><figure><h4>L-BFGS</h4><canvas width="640" height="640" tabindex="0" aria-label="Rotate L-BFGS fit in 3D"></canvas><output></output></figure><figure><h4>MG4D · Ours</h4><canvas width="640" height="640" tabindex="0" aria-label="Rotate MG4D · Ours fit in 3D"></canvas><output></output></figure></div>
 <div class="transport" id="fitTime"><button aria-label="Play or pause fitting">Ⅱ</button><input type="range" aria-label="Target frame" min="0" max="72" value="0"><output></output><button>Replay</button></div>
 <figcaption>All four views rotate together. Drag any shape to take control or double-click to reset. Pale dots show the target.</figcaption>
 <details><summary>How the fits are computed</summary><p>We minimize the integrated squared difference between two mixtures of fixed-width isotropic Gaussians. Only the centers move. The displayed error divides the squared difference by the target’s squared norm. These examples compare optimization steps on a synthetic 3D task.</p>
-<p>AdamW uses decoupled weight decay. The position-only adaptation of 3DGS²-TR uses the analytic Gauss–Newton diagonal and coordinate-wise Hellinger clipping. L-BFGS uses a fixed initial scale and no line search. MG4D solves for fine and coarse contributions with 40 anchors and four neighbors per point. Each method takes the selected number of steps before the next target frame.</p></details></section>
+<p>AdamW uses decoupled weight decay. The position-only adaptation of 3DGS²-TR uses the analytic Gauss–Newton diagonal and coordinate-wise Hellinger clipping. L-BFGS uses a fixed initial scale and no line search. MG4D solves for fine and coarse contributions with 40 anchors and four neighbors per point. The one-step MG4D run carries anchor gradients and positions across frames to estimate curvature. It starts each update with 80% of the previous displacement averaged over the anchor neighborhoods, when available. With four steps, MG4D estimates curvature within each frame. This run and the other three methods at both budgets start from the previous fit.</p></details></section>
 <section>
 <h2>How a local correction moves a group</h2>
 <p>On a keyframe, each anchor sums the weighted gradients of its neighbors. A strong signal at an edge can then move points deep inside the object. The arrows in Juggling show a <b class="cyan">shared correction</b> and an <b class="orange">individual adjustment</b>. What if both would move a point in the same direction? At each step, MG4D solves for their strengths together at each anchor.</p>

@@ -485,7 +485,7 @@ function drawShape(t,dt){
 }
 const shapes=new Map()
 function shapePack(id,low=false){
- if(!shapes.has(id))shapes.set(id,Promise.all([get('form'+id+'.json',false,low),get('form'+id+'.bin',true,low)])
+ if(!shapes.has(id))shapes.set(id,Promise.all([get('form'+id+'.json?v=fitHistory2',false,low),get('form'+id+'.bin?v=fitHistory2',true,low)])
    .catch(e=>{shapes.delete(id);throw e}))
  return shapes.get(id)
 }
