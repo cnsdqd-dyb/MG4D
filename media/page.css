@@ -1,4 +1,4 @@
-﻿*{box-sizing:border-box}html{color-scheme:light;--ink:#191d26;--blue:#165ccc;--sub:#525b6c;--hair:#e4e7ee}
+*{box-sizing:border-box}html{color-scheme:light;--ink:#191d26;--blue:#165ccc;--sub:#525b6c;--hair:#e4e7ee}
 body{margin:0;background:#fff;color:var(--ink);font:17px/1.58 "Segoe UI",Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}main{width:min(1120px,92vw);margin:auto;padding:0 0 70px}
 h1,h2,h3,p,figure{margin:0}header{text-align:center;padding:clamp(36px,5.6vh,73px) 0 6px}
 .logo{display:block;font-size:clamp(56px,5.2vw,82px);font-weight:750;line-height:1.02;letter-spacing:-.062em}.logo span{background:linear-gradient(110deg,#1369dd 10%,#5154dc 58%,#ad39bc);background-clip:text;-webkit-background-clip:text;color:transparent}
@@ -47,4 +47,25 @@ table{width:100%;border-collapse:collapse;text-align:right;font-size:15px;white-
 
 #fit .toolbar{margin-bottom:20px}#fit .fitLegend{display:flex;align-items:center;justify-content:center;gap:22px;margin-top:17px;font-size:14px}#fit .fitLegend span:first-child{color:#6b4a98}#fit .fitLegend i{display:inline-block;vertical-align:middle;border-top:2px dashed currentColor;width:24px;margin-right:4px}#fit .fitLegend b{font-weight:500}#fit figcaption{margin-top:8px}#fit output{min-width:94px;text-align:center}
 @media(max-width:670px){#fit .fitLegend{font-size:12px;gap:12px}#fit .fitLegend i{width:17px}#fitCases{gap:0}#fitCases button{padding:7px 6px}#fit output{min-width:unset}}
-
+#mrDemo{background:#fff;color:var(--ink)}
+#mrDemo:fullscreen{display:flex;flex-direction:column;justify-content:center;padding:2vw}
+.mrLabels{display:grid;grid-template-columns:repeat(3,1fr);font-weight:600;text-align:center;letter-spacing:-.02em;line-height:1.25;margin:20px 0 11px;color:#37455c}
+.mrLabels b{color:var(--blue)}
+.mrFilm{position:relative;isolation:isolate}
+#mrVideo{aspect-ratio:3/1;cursor:pointer;object-fit:contain}
+.mrFilm:after{content:"";position:absolute;inset:0 33.333333%;border-inline:clamp(2px,.32vw,5px) solid white;pointer-events:none}
+#mrRetry{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff}
+#mrBar input{min-width:0;flex:1}
+#mrFrame{min-width:0;white-space:nowrap;font:14px ui-monospace,Consolas,monospace}
+#mrBar select{font-size:14px;padding:5px 8px}
+#mrBar #mrFull{display:grid;place-items:center;background:transparent;color:var(--ink);padding:6px}
+#mrDemo:fullscreen #mrNote{display:none}
+#mrArchive .visual{margin-top:22px}
+@media(max-width:670px){
+ #meetroom .toolbar{gap:8px;margin-bottom:12px}
+ #meetroom .switch button{font-size:13px;padding:7px 10px}
+ .mrLabels{font-size:clamp(10px,2.8vw,14px);margin:13px 0 7px}
+ #mrBar{gap:6px;margin-top:10px}
+ #mrBar select{font-size:12px;padding:4px}
+ #mrFrame{font-size:11px}
+}

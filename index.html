@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MG4D · Online 4D Gaussian Splatting</title>
 <meta name="description" content="MG4D shares motion cues across nearby Gaussians. One set of 3D anchors guides both keyframe fitting and motion prediction in online 4D Gaussian Splatting.">
-<link rel="stylesheet" href="media/page.css">
+<link rel="stylesheet" href="media/page.css?v=room6">
 <link rel="icon" href="data:,">
-<script src="media/page.js?v=ahead1" defer></script>
+<script src="media/page.js?v=room6" defer></script>
 <link rel="stylesheet" href="media/lab.css?v=full2">
 <script src="media/lab.js?v=ahead1" defer></script>
 <link rel="stylesheet" href="media/pareto.css?v=compare3">
@@ -46,7 +46,7 @@
 <p>Watch the sleeve as the wearer adjusts the VR headset. The edge of the sleeve is easy to follow, yet a patch of fabric near its center can look almost unchanged as the arm moves. How should a Gaussian on that patch move?</p>
 <p><b>Motion can be simpler than appearance.</b> Thousands of Gaussians describe the fabric, but most follow the same arm. MG4D uses 3D anchors to share motion cues across the sleeve while letting individual Gaussians capture details such as a fold at the elbow.</p>
 <div class="visual" data-studio="0" aria-label="Interactive Gaussian and anchor trajectories"></div>
-<figcaption>Both views orbit together every three seconds. Drag to take control. Hover over an anchor to see its neighborhood. Each Gaussian keeps the same four of 4,096 anchors throughout the sequence. We show foreground samples from MeetRoom and N3DV at 25 steps per frame, with odd frames interpolated for playback.</figcaption>
+<figcaption>Both views orbit together every three seconds. Drag to take control. Hover over an anchor to see its neighborhood. Each Gaussian keeps the same four of 4,096 anchors throughout the sequence. VR headset shows 97 consecutive fits with the joint solver and calibrated MeetRoom cameras. The N3DV clips interpolate odd frames for playback. All use K = 25.</figcaption>
 </section>
 
 <section id="fit">
@@ -68,12 +68,29 @@
 <p>For a geometry gradient <i>g</i>, the chain rule gives <i>g</i> in the fine coordinates and <i>P</i><sup>T</sup><i>g</i> in the coarse ones. With matching optimizer states and views, MG4D produces the same geometry updates as grouped NAdam in these coordinates. Under a limited step budget, this choice of coordinates favors coherent corrections without adding a smoothness penalty to the loss.</p></details>
 </section>
 
-<section>
-<h2>Predicting motion between keyframes</h2>
-<p>A patch of fabric should move at the same speed whether ten Gaussians represent it or a thousand. The same anchors that sum gradients during fitting now <b>average velocities</b> from past keyframes. This preserves uniform motion and dampens local jitter.</p>
-<p>MG4D uses that motion to predict intermediate frames and initialize the next fit. Switch to <b>Measured time</b> to compare how far each tracker gets in the same time.</p>
+<section id="meetroom">
+<h2>MeetRoom in motion</h2>
+<p>Watch how each tracker follows the hands, sleeves and leaves. Switch to <b>Skipped frames</b> to see how MG4D predicts motion. The same anchors that sum gradients during fitting now average velocities from past keyframes.</p>
+<div class="toolbar">
+<div class="switch" id="mrScenes" role="group" aria-label="MeetRoom scene"></div>
+<div class="switch" id="mrModes" role="group" aria-label="MeetRoom comparison"></div>
+</div>
+<figure id="mrDemo">
+<div class="mrLabels"><span>Reference</span><span id="mrBase">C-AdamW</span><b id="mrOurs">MG4D</b></div>
+<div class="mrFilm"><video id="mrVideo" preload="none" muted loop playsinline aria-label="MeetRoom held-out camera comparison"></video><button type="button" id="mrRetry" hidden>Retry video</button></div>
+<div class="transport" id="mrBar">
+<button type="button" id="mrPlay" aria-label="Play MeetRoom">▶</button>
+<input id="mrTime" type="range" min="0" max="298" step="1" value="0" aria-label="MeetRoom frame">
+<output id="mrFrame" for="mrTime">001 / 299</output>
+<select id="mrSpeed" aria-label="Playback rate"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+<button type="button" id="mrFull" aria-label="Fullscreen" title="Fullscreen"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7V2h5 M13 2h5v5 M18 13v5h-5 M7 18H2v-5"/></svg></button>
+</div>
+<figcaption id="mrNote"></figcaption>
+</figure>
+<details id="mrArchive"><summary>Measured-time replay · Juggling and Football</summary>
+<p>Switch to <b>Measured time</b> to compare progress under the same time limit. This earlier replay uses the original two-level update on 149 frames per sequence.</p>
 <div class="visual" data-studio="2" aria-label="Frame-aligned and time-aligned playback"></div>
-<figcaption>Fast mode fits every other frame and predicts the one in between. <i>K</i> counts steps per keyframe and <i>S</i> is the keyframe interval. This replay uses the original two-level update on 149 frames per sequence. The chart below reports the joint solver.</figcaption>
+</details>
 <details><summary>What averaging preserves and what it smooths</summary>
 <p>Dividing each anchor’s weighted sum by its total weight preserves uniform translation. With <i>P</i> the interpolation matrix and <i>D</i> the diagonal matrix of total weights per anchor, the operator <b>M = PD<sup>−1</sup>P<sup>T</sup></b> averages motion at the anchors and interpolates it back to the Gaussians.</p>
 <p>For <i>N</i> Gaussians and <i>A</i> anchors, this operator has rank at most <i>A</i> and eigenvalues between zero and one. If position errors are independent across points and keyframes with equal variance, at most <i>A</i>/<i>N</i> of the original acceleration noise variance remains on average. Averaging can also smooth genuine differences in motion near a boundary.</p></details>

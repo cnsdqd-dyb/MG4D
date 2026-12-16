@@ -1,4 +1,4 @@
-﻿const $=id=>document.getElementById(id)
+const $=id=>document.getElementById(id)
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches
 function watch(el,fn,margin='0px',once=false){
  const io=new IntersectionObserver(a=>{for(const e of a){if(once&&!e.isIntersecting)continue;if(once)io.disconnect();fn(e.isIntersecting)}},{rootMargin:margin})
@@ -28,7 +28,7 @@ function bind(v){
  v.onpause=()=>{if(v.live&&!v.ended&&!v.seeking&&v.readyState>=3)v.hold=true}
  v.onplay=()=>v.hold=false
 }
-for(const v of document.querySelectorAll('video'))bind(v)
+for(const v of document.querySelectorAll('video'))if(v.id!=='mrVideo')bind(v)
 const hero=document.querySelector('.hero video')
 $('motion').onclick=()=>hero.paused?start(hero):hero.pause()
 function heroButton(){
@@ -67,7 +67,7 @@ function load(name,low=false){
 }
 const sceneRequests=new Map()
 function sceneInfo(name,low=false){
- if(!sceneRequests.has(name))sceneRequests.set(name,fetch('media/shared/'+name+'.json',{priority:low?'low':'auto'})
+ if(!sceneRequests.has(name))sceneRequests.set(name,fetch('media/shared/'+name+'.json'+(name==='vrheadset'?'?v=room6':''),{priority:low?'low':'auto'})
    .then(r=>{if(!r.ok)throw Error(name);return r.json()})
    .catch(e=>{sceneRequests.delete(name);throw e}))
  return sceneRequests.get(name)
@@ -95,7 +95,7 @@ for(const host of studios){
      throw e
    })
  }
- ahead([hero,$('lab'),$('shared-motion')][slot],()=>open(true))
+ if(slot!==2)ahead([hero,$('lab')][slot],()=>open(true))
  watch(host,async()=>{
    try{await open()}catch(err){
      try{await open()}catch(e){host.dataset.mounted='failed';host.textContent='Unable to open visualization.';console.error(e)}
@@ -109,6 +109,115 @@ function buffer(v){
 }
 ahead($('fit'),()=>buffer($('k')))
 ahead(studios[1],()=>galleryClips.forEach(buffer))
+// In each clip, all three panels share one encoded frame and one clock.
+function meetRoom(){
+ const video=$('mrVideo'), bar=$('mrTime'), btn=$('mrPlay'), scenes=['vrheadset','trimming','discussion']
+ const modes=['fast','joint'], labels=['VR headset','Trimming','Discussion']
+ let scene=0,mode=1,live=false,ready=false,hold=reduce,seekTo=0,rev=0
+ const tick=()=>mode?24:12
+ const frameOf=i=>mode?i+1:5+i*2
+ const show=i=>{
+  i=Math.min(+bar.max,Math.max(i,0))
+  bar.value=i
+  const frame=String(frameOf(i)).padStart(3,'0')
+  $('mrFrame').textContent=frame+' / 299'
+  bar.setAttribute('aria-valuetext','Frame '+frame+' of 299')
+ }
+ function play(){
+  if(live&&!hold&&ready&&video.paused)video.play().catch(()=>{})
+ }
+ function status(){
+  btn.textContent=video.paused?'▶':'Ⅱ'
+  btn.setAttribute('aria-label',(video.paused?'Play':'Pause')+' MeetRoom')
+ }
+ function seek(i){
+  seekTo=+i;show(seekTo)
+  if(ready)video.currentTime=(seekTo+.08)/tick()
+ }
+ const clips=new Map()
+ function getClip(path,priority='auto'){
+  if(!clips.has(path)){
+   const pending=fetch(path+'.mp4',{priority}).then(r=>{
+     if(!r.ok)throw Error('Video unavailable')
+     return r.blob()
+   }).then(blob=>URL.createObjectURL(blob)).catch(err=>{clips.delete(path);throw err})
+   clips.set(path,pending)
+  }
+  return clips.get(path)
+ }
+ async function loadClip(){
+  const id=++rev
+  video.pause()
+  ready=false
+  const path='media/meetroom/'+scenes[scene]+'-'+modes[mode]
+  video.removeAttribute('src')
+  video.load()
+  video.poster=path+'.jpg'
+  video.dataset.clip=path
+  video.dataset.ready='no'
+  $('mrRetry').hidden=true
+  let src
+  try { src=await getClip(path) }
+  catch { if(id===rev)$('mrRetry').hidden=false;return }
+  if(id!==rev)return
+  video.onloadedmetadata=()=>{
+   if(id!==rev)return
+   ready=true
+   video.dataset.ready="yes"
+   video.playbackRate=+$('mrSpeed').value
+   seek(seekTo);play()
+  }
+  video.onerror=()=>{if(id===rev){clips.delete(path);$('mrRetry').hidden=false}}
+  video.src=src
+  warmAlternate()
+  video.preload='auto'
+ }
+ function choose(s,m){
+  const frame=frameOf(+bar.value)
+  const changed=scene!==s||mode!==m
+  scene=s;mode=m
+  bar.max=m?298:147
+  seekTo=m?frame-1:Math.max(0,Math.floor((frame-5)/2))
+  show(seekTo)
+  $('mrBase').textContent=m?'C-AdamW':'Previous fit'
+  $('mrOurs').textContent=m?'MG4D':'MG4D prediction'
+  $('mrNote').textContent=m?
+    'Matched crops from a held-out camera. Both trackers use 25 training image draws per frame. These clips replay a separate run of the main experiment.':
+    'Only skipped frames are shown. The center holds the last fit. MG4D predicts one frame ahead using past fits alone, with 10 training image draws per fit.'
+  video.setAttribute('aria-label',labels[s]+', reference, '+$('mrBase').textContent+', '+$('mrOurs').textContent)
+  if(changed||video.hasAttribute('src'))loadClip()
+ }
+ group($('mrScenes'),labels,i=>{if(scene!==i)choose(i,mode)})
+ group($('mrModes'),['K = 25','Skipped frames'],i=>{if(mode!==1-i)choose(scene,1-i)})
+ choose(0,1)
+ btn.onclick=()=>{
+   if(!video.paused){hold=true;video.pause()}
+   else{hold=false;if(!rev)loadClip();play()}
+ }
+ btn.addEventListener('keydown',e=>{if(e.key===' ')e.stopPropagation()})
+ video.onplay=video.onpause=status
+ video.onclick=()=>btn.click()
+ $('mrRetry').onclick=loadClip
+ $('mrSpeed').onchange=e=>video.playbackRate=+e.target.value
+ bar.oninput=()=>{hold=true;video.pause();seek(+bar.value)}
+ const sync=t=>{if(ready&&!video.seeking&&!video.paused)show(Math.floor(t*tick()+.001))}
+ if(video.requestVideoFrameCallback){
+    const update=(_,meta)=>{sync(meta.mediaTime);video.requestVideoFrameCallback(update)}
+    video.requestVideoFrameCallback(update)
+ }else video.ontimeupdate=()=>sync(video.currentTime)
+ const figure=$('mrDemo')
+ $('mrFull').onclick=()=>{
+   if(document.fullscreenElement)document.exitFullscreen()
+   else if(figure.requestFullscreen)figure.requestFullscreen().catch(()=>{})
+   else if(video.webkitEnterFullscreen)video.webkitEnterFullscreen()
+ }
+ const warmAlternate=()=>{if(readAhead&&live)getClip('media/meetroom/'+scenes[scene]+'-'+modes[1-mode],'low').catch(()=>{})}
+ const warm=()=>{if(!rev)loadClip()}
+ ahead($('fit'),warm)
+ watch(figure,visible=>{live=visible;if(visible){warm();play();if(ready)warmAlternate()}else video.pause()})
+}
+meetRoom()
+
 function demo(app,j){
  const article=document.createElement('article');article.id='application'+j
 
