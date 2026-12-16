@@ -78,3 +78,6 @@ table{width:100%;border-collapse:collapse;text-align:right;font-size:15px;white-
   #results #spatial-ablation :is(th,td):first-child{width:38%}
   #results #spatial-ablation th:nth-child(3){width:24%}
 }
+.outlook-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:24px;margin:20px 0 22px}.outlook-grid img{display:block;width:100%;height:auto}.outlook-grid h3{font-size:19px;line-height:1.25;font-weight:650;letter-spacing:-.025em;margin:16px 0 8px}.outlook-grid article p{margin:0;font-size:15.5px;line-height:1.5;color:var(--sub);text-align:left}
+@media(max-width:940px){.outlook-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.outlook-grid img{max-width:292px;margin:auto}}
+@media(max-width:550px){.outlook-grid{grid-template-columns:1fr;gap:26px}.outlook-grid article{display:grid;grid-template-columns:36% minmax(0,1fr);column-gap:10px;align-items:center}.outlook-grid article h3{align-self:end;font-size:17px;margin:0 0 5px}.outlook-grid article p{align-self:start;font-size:14px}.outlook-grid img{grid-row:span 2}}

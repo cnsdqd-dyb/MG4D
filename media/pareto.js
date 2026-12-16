@@ -18,7 +18,7 @@ let data=[],rows=[],front=[],suite=0,metric='full',raf=0,pausedAt=0,drag=null,do
 function parse(text){
  return text.trim().split(/\r?\n/).slice(1).map(line=>{
   const [ds,id,method,k,s,n,region,p,q,ss,lp,images,ms]=line.split(',')
-  const key=keyFor(method,k,+s),isOurs=ours.includes(key)
+  const key=keyFor(method,k,+s),isOurs=method==='MG4D'
   const name=method==='3DGS2TR'?'3DGS²-TR':method==='NTC'?'3DGStream-NTC†':method==='HiCoM'?'HiCoM†':method
   const label=isOurs?'MG4D · '+(key==='fast'?'Fast':'K'+k):name+' · K'+k
   const r={key,ds,id,method,k,label,ours:isOurs,ms:+ms,full:+p,dyn:+q,ssim:+ss,lpips:+lp}
@@ -74,25 +74,30 @@ function update(reset=false){
  stop()
  const sets=suite?['motions']:mainSets
  const ids=scene.value==='all'?sceneIds(sets):datasets[scene.value]?sceneIds([scene.value]):[scene.value]
+ const coverage=aggregate(ids).filter(r=>r.k==='100'&&!r.ours)
+ const extra=budget.querySelector('[value="long"]')
+ extra.disabled=extra.hidden=!coverage.length
+ if(!coverage.length&&budget.value==='long')budget.value='all'
+ const cross=budget.value==='long'
  const types=new Set(data.filter(r=>ids.includes(r.id)).map(r=>r.ds))
  const roi=types.size>1&&types.has('panoptic')?'Region':types.has('panoptic')||suite?'Foreground':'Dynamic'
  el('roi').textContent=roi+' PSNR ↑'
  el('metric').children[1].textContent=roi
- el('note').textContent=(suite?'Nine motions · 640 × 640, held-out view. ':types.size===3?'N3DV, MeetRoom and CMU Panoptic · Equal weight per scene. ':datasets[[...types][0]]+' · '+(ids.length===1?names[ids[0]]:ids.length+' scenes')+'. ')+(metric==='lpips'?'LPIPS (AlexNet) measures perceptual error. Lower is better. ':metric==='dyn'&&roi==='Region'?'Region PSNR combines dynamic pixels on N3DV and MeetRoom with foreground on Panoptic. ':'')+(budget.value==='all'?'Blue circles show MG4D. Dashed lines connect each baseline at K = 10, 25 and 50.':'All methods use '+budget.value+' training views per frame.')+' † Fixed-count adapters.'
+ el('note').textContent=(suite?'Nine motions · 640 × 640, held-out view. ':types.size===3?'N3DV, MeetRoom and CMU Panoptic · Equal weight per scene. ':datasets[[...types][0]]+' · '+(ids.length===1?names[ids[0]]:ids.length+' scenes')+'. ')+(metric==='lpips'?'LPIPS (AlexNet) measures perceptual error. Lower is better. ':metric==='dyn'&&roi==='Region'?'Region PSNR combines dynamic pixels on N3DV and MeetRoom with foreground on Panoptic. ':'')+(budget.value==='all'?'Dashed lines connect baseline budgets.'+(coverage.length?' K = 100 appears only with complete coverage of this selection.':''):cross?'MG4D at K = 25 vs. baselines at K = 100 with complete coverage.':'All methods use '+budget.value+' image draws per frame.')+' † Fixed-count adapters.'
  const sign=metric==='lpips'?-1:1
- const all=budget.value==='all',k=all?'25':budget.value
+ const all=budget.value==='all',k=all||cross?'25':budget.value
  const previous=rows.find(r=>r.key===base.value)
- rows=aggregate(ids).filter(r=>all||(r.k===k&&r.key!=='fast')).map(r=>({...r,q:r[metric],score:sign*r[metric]})).sort((a,b)=>a.ms-b.ms||b.score-a.score)
+ rows=aggregate(ids).filter(r=>cross?r.key==='mg25'||(!r.ours&&r.k==='100'):all||(r.k===k&&r.key!=='fast')).map(r=>({...r,q:r[metric],score:sign*r[metric]})).sort((a,b)=>a.ms-b.ms||b.score-a.score)
  const chosen=base.value
  base.replaceChildren()
  for(const r of [...rows].sort((a,b)=>Number(b.ours)-Number(a.ours)||a.label.localeCompare(b.label,undefined,{numeric:true})))base.add(new Option(r.label,r.key))
- const ref='HiCoM'+k
- base.value=[chosen,previous?keyFor(previous.method,k,1):'',ref,'mg'+k].find(key=>rows.some(r=>r.key===key))||rows[0].key
+ const ref=cross?'HiCoM100':'HiCoM'+k
+ base.value=[cross&&!chosen.endsWith('100')?ref:chosen,previous?keyFor(previous.method,k,1):'',ref,'mg'+k].find(key=>rows.some(r=>r.key===key))||rows[0].key
  front=[]
  for(const r of rows)if(!front.length||r.score>front.at(-1).score)front.push(r)
  slider.min=Math.ceil(rows[0].ms)
  slider.max=Math.ceil(rows.at(-1).ms/50)*50
- if(reset===true)slider.value=Math.ceil(rows.find(r=>r.key==='mg'+k).ms/25)*25
+ if(reset===true)slider.value=Math.ceil(rows.find(r=>r.key==='mg'+k).ms)
  el('list').innerHTML=rows.map(r=>'<tr'+(r.ours?' class="tint"':'')+'><td>'+r.label+'</td>'+['full','dyn','ssim','lpips','ms'].map(k=>'<td>'+fmt(r[k],k)+'</td>').join('')+'</tr>').join('')
  el('unit').textContent=metricUnit(metric)
  render()
@@ -135,8 +140,8 @@ function render(){
  const precise=metric==='ssim'||metric==='lpips'
  const l=precise?(small?46:58):(small?30:42),right=W-(small?12:20),top=small?58:51,bottom=H-52
  const {lo,hi,step:dy}=axis()
- const max=+slider.max,x=v=>l+v/max*(right-l),y=v=>bottom-(v-lo)/(hi-lo)*(bottom-top)
- domain={x,l,right,max}
+ const max=+slider.max,shift=+slider.min*.72,span=Math.log(max*1.13/shift),x=v=>l+Math.log(v/shift)/span*(right-l),y=v=>bottom-(v-lo)/(hi-lo)*(bottom-top)
+ domain={x,l,right,max,shift,span}
  for(const r of rows){r.x=x(r.ms);r.y=y(r.score)}
  const txt=(x,y,t,c=grey,anchor='start',size=small?11:13,weight=500)=>
   '<text x="'+x+'" y="'+y+'" fill="'+c+'" text-anchor="'+anchor+'" font-size="'+size+'" font-weight="'+weight+'">'+t+'</text>'
@@ -148,9 +153,13 @@ function render(){
   const digit=Number((metric==='lpips'?-q:q).toFixed(4))
   s+='<path stroke="#dfe6ef" stroke-dasharray="'+(q===lo?'none':'3 4')+'" d="M'+l+' '+y(q)+'H'+right+'"/>'+txt(l-7,y(q)+4,digit,grey,'end')
  }
- const step=Math.ceil(max/(small?5:8)/50)*50
- for(let t=0;t<=max;t+=step)s+=txt(x(t),bottom+19,t,grey,'middle')
- s+=txt((l+right)/2,H-5,'Mean update time (ms)  ·  Faster to the left',grey,'middle',small?11:13)
+ let lastTick=-Infinity
+ for(const t of [0,10,25,50,100,200,500,1000,2000,5000,10000,20000]){
+  if(t<shift||t>max||x(t)-lastTick<(small?42:56))continue
+  s+=txt(x(t),bottom+19,t,grey,'middle')
+  lastTick=x(t)
+ }
+ s+=txt((l+right)/2,H-5,'Update time (ms) · Log scale',grey,'middle',small?11:13)
  s+='<g class="pt-limit"><path d="M0 '+top+'V'+bottom+'" stroke="#5989ca" stroke-width="1.4" stroke-dasharray="4 4"/><path fill="'+blue+'" d="M-5 '+(top-5)+'h10l-5 7Z"/></g>'
  const ref=rows.find(r=>r.key===base.value)?.method
  if(budget.value==='all'){
@@ -158,7 +167,7 @@ function render(){
   for(const method of methods.sort((a,b)=>Number(a===ref)-Number(b===ref))){
    const active=method===ref
    const series=rows.filter(r=>r.method===method).sort((a,b)=>+a.k-+b.k)
-   if(series.length!==3)continue
+   if(series.length<3)continue
    const points=series.map(r=>r.x+','+r.y).join(' ')
    s+='<polyline data-series="'+method+'" fill="none" pointer-events="none" stroke="'+(active?amber:grey)+'" opacity="'+(active?'.94':small?'.39':'.49')+'" stroke-width="'+(active?'2':'1.35')+'" stroke-dasharray="5 4" stroke-linejoin="round" points="'+points+'"/>'
   }
@@ -171,10 +180,10 @@ function render(){
  const labels=[],leaders=[]
  const priority=r=>r.ours?4:r.key===base.value?3:r.method===ref?2:front.includes(r)?1:0
  for(const r of [...rows].sort((a,b)=>priority(b)-priority(a))){
-  if(budget.value==='all'&&!priority(r)&&r.k!=='25')continue
+  if(budget.value==='all'&&r.k!=='100'&&!priority(r)&&r.k!=='25')continue
   if(small&&rows.length>11&&!priority(r))continue
   const c=r.ours?blue:r.method===ref?amber:ink
-  const caption=budget.value==='all'?r.label.replace(' · ',' '):r.label.split(' · ')[0]
+  const caption=['all','long'].includes(budget.value)?r.label.replace(' · ',' '):r.label.split(' · ')[0]
   const w=caption.length*size*.56+4
   for(const [dx,dy] of [[0,-23],[0,24],[1,-17],[-1,-17],[1,19],[-1,19],[1,0],[-1,0],[0,-40],[0,42],[1,38],[-1,38],[1,-40],[-1,-40],[0,59],[0,-59],[1,60],[-1,60]]){
    const lx=Math.max(l,Math.min(right-w,r.x+(dx>0?13:dx<0?-13-w:-w/2)))
@@ -215,7 +224,7 @@ function pick(r){
 }
 function move(e){
  const p=e.clientX-svg.getBoundingClientRect().left
- slider.value=Math.round((p-domain.l)/(domain.right-domain.l)*domain.max)
+ slider.value=Math.round(domain.shift*Math.exp((p-domain.l)/(domain.right-domain.l)*domain.span))
  refresh()
 }
 svg.onpointerdown=e=>{
@@ -228,7 +237,7 @@ svg.onpointerdown=e=>{
 svg.onpointermove=e=>{if(drag===e.pointerId)move(e)}
 svg.onlostpointercapture=()=>drag=null
 slider.oninput=()=>{stop();refresh()}
-scene.onchange=update
+scene.onchange=()=>update(true)
 budget.onchange=()=>update(true)
 base.onchange=()=>{stop();render()}
 el('play').onclick=()=>{
@@ -269,6 +278,14 @@ async function boot(){
   group(el('metric'),['Full PSNR','Region','SSIM','LPIPS'],i=>{metric=['full','dyn','ssim','lpips'][i];update()})
   group(el('table'),['PSNR (dB) ↑','SSIM & LPIPS'],i=>{tableMode=i;table()})
   group(document.getElementById('budgets'),['K = 25','K = 10','K = 50','All MG4D'],i=>{tableBudget=i;table()})
+  try{
+   const extension=await fetch('media/budget100.csv?v=paper29')
+   if(extension.ok){
+    const high=parse(await extension.text())
+    if(new Set(high.map(r=>r.id+'|'+r.key)).size!==high.length||high.some(r=>r.k!=='100'||!mainSets.includes(r.ds)||!data.some(d=>d.id===r.id&&d.method===r.method&&d.ds===r.ds)))throw Error('Invalid K100 extension')
+    data.push(...high)
+   }
+  }catch(e){console.warn('K100',e)}
   select(0);table()
   slider.disabled=el('play').disabled=false
  }catch(err){
