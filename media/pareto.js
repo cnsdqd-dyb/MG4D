@@ -40,8 +40,8 @@ function aggregate(ids){
 }
 function table(){
  const sets=mainSets.map(ds=>aggregate(sceneIds([ds])))
- const k=[25,10,50][tableBudget]
- const keys=tableBudget===3?ours:['Adam'+k,'HiCoM'+k,'3DGS2TR'+k,'Learn2Splat'+k,'C-AdamW'+k,'NTC'+k,'mg'+k]
+ const k=[25,10,50,0,100][tableBudget]
+ const keys=tableBudget===3?ours:['Adam'+k,'HiCoM'+k,'3DGS2TR'+k,'Learn2Splat'+k,'C-AdamW'+k,'NTC'+k,'mg'+k].filter(key=>sets.every(rs=>rs.some(d=>d.key===key)))
  const cols=tableMode?['ssim','lpips']:['full','dyn']
  const header=tableMode?['SSIM ↑','LPIPS ↓']:['Full ↑','Dynamic ↑']
  el('cols').innerHTML='<th>Method</th>'+sets.map((_,i)=>header.map(x=>'<th>'+(i===2?x.replace('Dynamic','Foreground'):x)+'</th>').join('')).join('')
@@ -75,6 +75,9 @@ function update(reset=false){
  const sets=suite?['motions']:mainSets
  const ids=scene.value==='all'?sceneIds(sets):datasets[scene.value]?sceneIds([scene.value]):[scene.value]
  const coverage=aggregate(ids).filter(r=>r.k==='100'&&!r.ours)
+ const highOption=budget.querySelector('[value="100"]')
+ highOption.disabled=highOption.hidden=!coverage.length||!aggregate(ids).some(r=>r.key==='mg100')
+ if(highOption.disabled&&budget.value==='100')budget.value='all'
  const extra=budget.querySelector('[value="long"]')
  extra.disabled=extra.hidden=!coverage.length
  if(!coverage.length&&budget.value==='long')budget.value='all'
@@ -83,7 +86,7 @@ function update(reset=false){
  const roi=types.size>1&&types.has('panoptic')?'Region':types.has('panoptic')||suite?'Foreground':'Dynamic'
  el('roi').textContent=roi+' PSNR ↑'
  el('metric').children[1].textContent=roi
- el('note').textContent=(suite?'Nine motions · 640 × 640, held-out view. ':types.size===3?'N3DV, MeetRoom and CMU Panoptic · Equal weight per scene. ':datasets[[...types][0]]+' · '+(ids.length===1?names[ids[0]]:ids.length+' scenes')+'. ')+(metric==='lpips'?'LPIPS (AlexNet) measures perceptual error. Lower is better. ':metric==='dyn'&&roi==='Region'?'Region PSNR combines dynamic pixels on N3DV and MeetRoom with foreground on Panoptic. ':'')+(budget.value==='all'?'Dashed lines connect baseline budgets.'+(coverage.length?' K = 100 appears only with complete coverage of this selection.':''):cross?'MG4D at K = 25 vs. baselines at K = 100 with complete coverage.':'All methods use '+budget.value+' image draws per frame.')+' † Fixed-count adapters.'
+ el('note').textContent=(suite?'Nine motions · 640 × 640, held-out view. ':types.size===3?'N3DV, MeetRoom and CMU Panoptic · Equal weight per scene. ':datasets[[...types][0]]+' · '+(ids.length===1?names[ids[0]]:ids.length+' scenes')+'. ')+(metric==='lpips'?'LPIPS (AlexNet) measures perceptual error. Lower is better. ':metric==='dyn'&&roi==='Region'?'Region PSNR combines dynamic pixels on N3DV and MeetRoom with foreground on Panoptic. ':'')+(budget.value==='all'?'Dashed lines connect baseline budgets.'+(coverage.length?' K = 100 appears only with complete coverage of this selection.':''):cross?'MG4D at K = 25 vs. baselines at K = 100 with complete coverage.':'Shown methods use '+budget.value+' image draws per frame.')+' † Fixed-count adapters.'
  const sign=metric==='lpips'?-1:1
  const all=budget.value==='all',k=all||cross?'25':budget.value
  const previous=rows.find(r=>r.key===base.value)
@@ -277,15 +280,17 @@ async function boot(){
   group(el('set'),['15 scenes','Nine motions'],select)
   group(el('metric'),['Full PSNR','Region','SSIM','LPIPS'],i=>{metric=['full','dyn','ssim','lpips'][i];update()})
   group(el('table'),['PSNR (dB) ↑','SSIM & LPIPS'],i=>{tableMode=i;table()})
-  group(document.getElementById('budgets'),['K = 25','K = 10','K = 50','All MG4D'],i=>{tableBudget=i;table()})
   try{
-   const extension=await fetch('media/budget100.csv?v=paper29')
+   const extension=await fetch('media/budget100.csv?v=pilot100')
    if(extension.ok){
     const high=parse(await extension.text())
     if(new Set(high.map(r=>r.id+'|'+r.key)).size!==high.length||high.some(r=>r.k!=='100'||!mainSets.includes(r.ds)||!data.some(d=>d.id===r.id&&d.method===r.method&&d.ds===r.ds)))throw Error('Invalid K100 extension')
     data.push(...high)
    }
   }catch(e){console.warn('K100',e)}
+  const complete100=aggregate(sceneIds(mainSets)).some(r=>r.key==='mg100')
+  if(complete100)ours.push('mg100')
+  group(document.getElementById('budgets'),['K = 25','K = 10','K = 50','All MG4D',...(complete100?['K = 100']:[])],i=>{tableBudget=i;table()})
   select(0);table()
   slider.disabled=el('play').disabled=false
  }catch(err){
