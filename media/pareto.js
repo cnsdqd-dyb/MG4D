@@ -281,7 +281,7 @@ async function boot(){
   group(el('metric'),['Full PSNR','Region','SSIM','LPIPS'],i=>{metric=['full','dyn','ssim','lpips'][i];update()})
   group(el('table'),['PSNR (dB) ↑','SSIM & LPIPS'],i=>{tableMode=i;table()})
   try{
-   const extension=await fetch('media/budget100.csv?v=compare100b')
+   const extension=await fetch('media/budget100.csv?v=compare100c')
    if(extension.ok){
     const high=parse(await extension.text()).filter(r=>!r.ours)
     if(new Set(high.map(r=>r.id+'|'+r.key)).size!==high.length||high.some(r=>r.k!=='100'||!mainSets.includes(r.ds)||!data.some(d=>d.id===r.id&&d.method===r.method&&d.ds===r.ds)))throw Error('Invalid K100 extension')
