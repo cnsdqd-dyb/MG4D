@@ -1,12 +1,12 @@
-async function mount(host,slot){
- const root=host.attachShadow({mode:'open'})
+async function mount(host,slot,update){
+ const root=host.shadowRoot||host.attachShadow({mode:'open'})
  root.innerHTML="<style>*{box-sizing:border-box}[hidden]{display:none!important}\n:host{display:block;position:relative;color:#192033;font:15px/1.45 \"Segoe UI\",Arial,sans-serif;--blue:#145dd2}\n.flex,#top,#bottom,.group{display:flex;align-items:center;flex-wrap:wrap;gap:6px}\n#top,#bottom{justify-content:space-between;gap:8px}\n#top{margin:0 0 12px}#bottom{margin-top:8px}#stage{position:relative;display:grid;place-items:center;background:white}#stage:fullscreen canvas{max-height:100vh;object-fit:contain}\n#stage:fullscreen{width:100%;height:100%;background:white}canvas{width:100%;height:auto;display:block;touch-action:pan-y;cursor:grab}canvas:active{cursor:grabbing}\n#load{position:absolute;top:45%;color:#526279}button,select{font:600 14px/1.35 \"Segoe UI\",Arial,sans-serif;cursor:pointer;background:transparent;border:none;color:#495468;padding:8px 13px;border-radius:22px;white-space:nowrap}\nbutton:hover,button[aria-pressed=true],#nav .on{background:#ebf2ff;color:#104db7}.on,#replay,#play{background:#175acc;color:white}\n#play{width:36px;height:36px;padding:0;flex:none}#replay:hover,#play:hover{background:#10419a}\n.group{gap:2px}#modes,#factor,#race,#bset{background:#f4f6fa;border-radius:22px}select{border:1px solid #dfe4ec;background:white}#fieldbar{gap:10px}\n#bar{flex-wrap:nowrap;margin-top:14px;gap:13px}input{accent-color:#175acc;min-width:0}#time{flex:1}output{font:14px Consolas,monospace;white-space:nowrap}#tools label{display:flex;align-items:center;gap:6px;font-size:13px;color:#667187}#tools input{width:90px}#cam button{font-size:13px}#full{font-size:20px;padding:3px 8px}#config:disabled{opacity:.6;cursor:default}#framing{color:#1651ae}\n@media(max-width:850px){button,select,#cam button{font-size:12px;padding:7px 9px}#top,#bottom{justify-content:center}#bar{gap:5px}#tools input{width:60px}#nav{justify-content:center}#play{height:32px;width:32px}output{font-size:12px}#nav button{padding:6px 7px}#tools label{gap:3px;font-size:12px}}\n</style><div id=\"top\">\n<div class=\"group\" id=\"nav\"></div>\n<div class=\"group\" id=\"modes\"><button class=\"on\">Split</button><button>Gaussians</button><button>Anchors</button><button>Overlay</button></div>\n<div class=\"group\"><button id=\"framing\" hidden>Fit full scene</button><button id=\"config\"></button></div>\n<div class=\"group\" id=\"factor\" hidden><button>1×</button><button>6×</button><button class=\"on\">12×</button><button>20×</button></div>\n<div id=\"fieldbar\" class=\"group\" hidden><select id=\"frameSelect\" aria-label=\"Source frame\"></select><button id=\"replay\">▶　Replay 25 steps</button></div>\n<div class=\"group\" id=\"clips\" hidden><button class=\"on\">Juggling</button><button>Football</button></div>\n<div class=\"group\" id=\"bset\" hidden><button class=\"on\">Methods</button><button>Step budget</button></div>\n<div class=\"group\" id=\"race\" hidden><button class=\"on\">Same frame</button><button>Measured time</button></div>\n<div id=\"modeNote\" hidden></div></div>\n<div id=\"stage\"><canvas width=\"1920\" height=\"960\" id=\"view\"></canvas><div id=\"load\">Loading…</div></div>\n<div id=\"bar\" class=\"flex\"><button id=\"play\" title=\"Play / pause\">▶</button><input type=\"range\" id=\"time\" min=\"0\" max=\"148\" aria-label=\"Seek\"><output id=\"count\"></output><button id=\"speed\">0.5×</button><button id=\"full\" aria-label=\"Full screen\" title=\"Full screen\">⛶</button></div>\n<div id=\"bottom\"><div class=\"group\" id=\"cam\"><button id=\"orbit\" aria-pressed=\"false\">Auto orbit</button><button id=\"reset\">Reset view</button><button id=\"trails\" aria-pressed=\"true\">Trails</button><button id=\"links\" aria-pressed=\"true\">Links</button></div>\n<div id=\"tools\" class=\"flex\"><label>History <input type=\"range\" id=\"hist\" min=\"4\" step=\"2\" max=\"72\" value=\"30\"><output id=\"nh\"></output></label><label>Density <input type=\"range\" id=\"density\" min=\"15\" max=\"420\" step=\"5\" value=\"175\"><output id=\"nd\"></output></label></div>\n<span hidden id=\"help\" class=\"hint\"></span></div>\n<div hidden><div id=\"tabs\"></div><footer><div id=\"desc\"></div></footer><span id=\"name\"></span><span id=\"meta\"></span><span id=\"caption\"></span><span id=\"visible\"></span></div>"
  let active=false,lastDraw=0
  const BANK=slot===2?window.getBench():[null]
- const upd=slot!==1?{chosen:[],init:'',fine:'',coarse:''}:window.getUpdate()
+ const upd=slot!==1?{chosen:[],init:'',fine:'',coarse:''}:update
  const UP={...upd}
- const SOURCES=slot===0?[{"file":"vrheadset","label":"VR headset"},{"file":"cook_spinach","label":"Cook spinach"},{"file":"coffee_martini","label":"Coffee martini"},{"file":"cut_roasted_beef","label":"Cut beef"}]:slot===2?[{label:'Speed'}]:window.getScenes()
- const ALT=slot!==1?[]:window.getAlternate()
+ const SOURCES=slot===0?[{"file":"vrheadset","label":"VR headset"},{"file":"cook_spinach","label":"Cook spinach"},{"file":"coffee_martini","label":"Coffee martini"},{"file":"cut_roasted_beef","label":"Cut beef"}]:slot===2?[{label:'Speed'}]:[]
+ const ALT=[]
 const $=id=>root.getElementById(id),canvas=$('view'),ctx=canvas.getContext("2d",{alpha:false,willReadFrequently:slot===0}),PI=Math.PI;
 let data=null,playing=false,t=0,historyFrames=30,density=155,angle=0,tilt=.06,zoom=1,sp=.5,trails=true,orbit=false,focus=0,token=0,dirty=true;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -119,7 +119,12 @@ function label(s,x,y,size,color='#edf4ff',align='left',weight=500,mono=false){
  ctx.font=weight+' '+size+'px '+(mono?'Consolas,monospace':'"Segoe UI",Arial');ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(s,x,y)
 }
 let tab=0,mode=0,links=true,shift=0,hover=null,amp=4
-const read64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer
+function read64(s){
+ if(Uint8Array.fromBase64)return Uint8Array.fromBase64(s).buffer
+ const raw=atob(s),bytes=new Uint8Array(raw.length)
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+ return bytes.buffer
+}
 for(const k of ['init','fine','coarse'])UP[k]=new Float32Array(read64(UP[k]))
 let frameIdx=-1,iter=25,probe=-1,probePts=[],ampField=12,fieldFrame=120
 const stageData=UP.delta?new Int16Array(read64(UP.delta)):null, fromData=UP.starts?new Float32Array(read64(UP.starts)):null
@@ -240,14 +245,12 @@ async function openScene(id,swap=false){
  if(slot===0){
    if(!meta.src){
      try{
-       const res=await fetch('media/shared/'+meta.file+'.json');
-       if(!res.ok)throw Error(res.status);
-       meta=SOURCES[id]={...meta,...await res.json()};
+       meta=SOURCES[id]={...meta,...await sceneInfo(meta.file)};
      }catch(e){if(job===token)$('load').textContent='Select a scene to retry.';return}
    }
    if(job!==token)return;
  }
- const buf=await new Response(new Blob([Uint8Array.from(atob(meta.src),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ const buf=await new Response(new Blob([read64(meta.src)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
  if(token!==job)return;
  let n=meta.n,N=meta.frames*n*3, q=new Int16Array(buf,0,N),rgb=new Uint8Array(buf,N*2,n*3),xyz=new Float32Array(N);
  for(let i=0;i<N;i++){if(i>=n*3)q[i]+=q[i-n*3];xyz[i]=q[i]/10000}
@@ -271,14 +274,17 @@ async function openScene(id,swap=false){
 }
 let old=performance.now(),last=-1;
 function animate(stamp){
- let dt=clamp((stamp-old)/1000,0,tab===2?1e6:.09);old=stamp;
- if(data&&active&&stamp-lastDraw>32){lastDraw=stamp;
+ const elapsed=Math.max(0,(stamp-old)/1000);
+ const dt=tab===2?elapsed:Math.min(elapsed,.09);
+ if(data&&active&&stamp-lastDraw>32){lastDraw=old=stamp;
   if(tab===2){if(playing)tickBench(dt);if(dirty){dirty=false;benchDraw()};requestAnimationFrame(animate);return}
   if(tab===1&&frameIdx>=0){
      if(playing){iter+=dt*sp*12;dirty=true;if(iter>=25){iter=25;play(false)}}
   }else if(playing)t=((t*data.step+dt*30*sp)%(lastFrame()+1))/data.step;
   if(tab===1&&t*data.step<1)t=1/data.step;
-  if(orbit){angle+=dt*.24;dirty=true}
+  if(orbit&&(slot!==0||playing)){
+   angle=(angle+(slot===0?elapsed*2*PI/3:dt*.24))%(2*PI);dirty=true
+  }
   if(dirty||last!==t){last=t;draw(t);dirty=false}
  }
  requestAnimationFrame(animate)
@@ -291,7 +297,7 @@ $('play').onclick=()=>play(!playing);
 $('time').oninput=e=>{play(false);if(tab===2)bt=+e.target.value;else if(tab===1&&frameIdx>=0)iter=+e.target.value;else t=+e.target.value/data.step;dirty=true};
 $('speed').onclick=()=>{sp=sp===1?.25:sp===.25?.5:1;$('speed').textContent=sp+'×'};
 $('trails').onclick=()=>{trails=!trails;$('trails').setAttribute('aria-pressed',String(trails));dirty=true}
-$('orbit').onclick=()=>auto(!orbit)
+$('orbit').onclick=()=>{auto(!orbit);if(orbit&&slot===0&&!playing)play(true)}
 function limits(){historyFrames=+$('hist').value;density=+$('density').value;$('nh').textContent=historyFrames;$('nd').textContent=density;dirty=true}
 if(slot===0){$('hist').value=16;$('density').value=95;$('density').max=200}limits();$('hist').oninput=$('density').oninput=limits;
 let pointer=null;
@@ -348,7 +354,7 @@ async function choose(i){
  $('help').textContent=['Drag to rotate   ·   Hover an anchor to see its support','Click a point to inspect it   ·   Drag to rotate','Replay of recorded update times   ·   Space to play or pause'][i]
  $('desc').textContent=['L₁ shows individual Gaussian centers. L₂ shows foreground centroids pooled with the model’s fixed weights. Lines between nearby anchors give spatial context. The viewer interpolates odd frames between even-frame estimates.','Gray points mark predicted positions. Arrows show cumulative corrections at the selected step. Both layers share a scale and a set of 800 foreground samples. Mean lengths are unscaled. Choose a frame and replay its 25 recorded steps, or select All frames to see final corrections over time.','Same frame aligns all outputs. Step budget compares 10, 25 and 50 optimization steps at stride 1. Fast uses stride 2. Measured time advances each method after its recorded update, starting at frame 1. Rates include the first update and exclude loading, evaluation and display. Foreground PSNR uses the uncropped test view. Fast alternates optimization with prediction after frame 2.'][i]
  $('time').min=i===1?1:0;$('time').max=lastFrame()
- if(i===1){await openScene(1);angle=1.17;zoom=1;pickFrame(UP.chosen?UP.chosen.indexOf(120):-1);sp=.5;$('speed').textContent='0.5×'}
+ if(i===1){data={step:2};$('load').hidden=true;angle=1.17;zoom=1;pickFrame(UP.chosen?UP.chosen.indexOf(120):-1);sp=.5;$('speed').textContent='0.5×'}
  if(i===0&&saved){let [id,s,pt,y,a,z,isWide]=saved;await openScene(id);if(data.stride!==s)await openScene(id,true);framePlayers(isWide);t=pt;angle=y;tilt=a;zoom=z}
  if(i!==2&&i!==1){sp=.5;$('speed').textContent='0.5×'}
  if(i===2){sp=1;$('speed').textContent='1×';setRace(race)}
@@ -443,7 +449,7 @@ function benchDraw(){
 const basePlay=$('play').onclick
 $('play').onclick=()=>{if(tab===2&&race&&bt>=sumTime)bt=0;basePlay()}
 
- if(slot===2){refreshBank();data={};await choose(2);await waitImages()}
+ if(slot===2){refreshBank();data={};await choose(2);await waitImages();$('load').hidden=true}
  else if(slot===1){await choose(1);draw(t)}
  else {await openScene(0);await choose(0);draw(t)}
  host.dataset.mounted='yes'
@@ -453,7 +459,7 @@ $('play').onclick=()=>{if(tab===2&&race&&bt>=sumTime)bt=0;basePlay()}
     active=entries[0].isIntersecting
     if(active&&first){
        first=false
-       if(!mq.matches){if(slot===1)iter=0;play(true)}
+       if(!mq.matches){if(slot===0)auto(true);if(slot===1)iter=0;play(true)}
     }
     if(active){dirty=true;old=performance.now()}
  },{threshold:0}).observe(host)

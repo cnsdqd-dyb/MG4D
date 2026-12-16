@@ -7,9 +7,9 @@
 <meta name="description" content="MG4D shares motion cues across nearby Gaussians. One set of 3D anchors guides both keyframe fitting and motion prediction in online 4D Gaussian Splatting.">
 <link rel="stylesheet" href="media/page.css">
 <link rel="icon" href="data:,">
-<script src="media/page.js?v=compare3" defer></script>
+<script src="media/page.js?v=ahead1" defer></script>
 <link rel="stylesheet" href="media/lab.css?v=full2">
-<script src="media/lab.js?v=compare-orbit1" defer></script>
+<script src="media/lab.js?v=ahead1" defer></script>
 <link rel="stylesheet" href="media/pareto.css?v=compare3">
 <script defer src="media/pareto.js?v=compare3"></script>
 </head>
@@ -46,7 +46,7 @@
 <p>Watch the sleeve as the wearer adjusts the VR headset. The edge of the sleeve is easy to follow, yet a patch of fabric near its center can look almost unchanged as the arm moves. How should a Gaussian on that patch move?</p>
 <p><b>Motion can be simpler than appearance.</b> Thousands of Gaussians describe the fabric, but most follow the same arm. MG4D uses 3D anchors to share motion cues across the sleeve while letting individual Gaussians capture details such as a fold at the elbow.</p>
 <div class="visual" data-studio="0" aria-label="Interactive Gaussian and anchor trajectories"></div>
-<figcaption>Drag to rotate both views. Hover over an anchor to see its neighborhood. Each Gaussian keeps the same four of 4,096 anchors throughout the sequence. We show foreground samples from MeetRoom and N3DV at 25 steps per frame, with odd frames interpolated for playback.</figcaption>
+<figcaption>Both views orbit together every three seconds. Drag to take control. Hover over an anchor to see its neighborhood. Each Gaussian keeps the same four of 4,096 anchors throughout the sequence. We show foreground samples from MeetRoom and N3DV at 25 steps per frame, with odd frames interpolated for playback.</figcaption>
 </section>
 
 <section id="fit">

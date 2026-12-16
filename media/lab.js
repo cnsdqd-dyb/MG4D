@@ -3,7 +3,7 @@
 const path='media/lab/', q=s=>document.querySelector(s), qa=s=>Array.from(document.querySelectorAll(s)), clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const scenes={C:'Wave',G:'Salute',E:'Bow',A:'Turn',B:'Walk',D:'Cheer',F:'Fold arms',H:'Laugh',I:'Praise'};
 const methods={hi:'HiCoM',tr:'3DGS²-TR',l2s:'Learn2Splat',ntc:'NTC',adamR:'Adam',warm:'Warm Adam',lbfgs:'L-BFGS',mg:'MG4D'};
-const get=async (name,bin=false)=>{let r=await fetch(path+name);if(!r.ok)throw Error(name);return bin?r.arrayBuffer():r.json()};
+const get=async (name,bin=false,low=false)=>{let r=await fetch(path+name,{priority:low?'low':'auto'});if(!r.ok)throw Error(name);return bin?r.arrayBuffer():r.json()};
 function tabs(elem,labels,cb){
  group(elem,labels,cb);
 }
@@ -477,21 +477,29 @@ function drawShape(t){
  });
  return j+' / 72'
 }
-async function openShape(){
+const shapes=new Map()
+function shapePack(id,low=false){
+ if(!shapes.has(id))shapes.set(id,Promise.all([get('form'+id+'.json',false,low),get('form'+id+'.bin',true,low)])
+   .catch(e=>{shapes.delete(id);throw e}))
+ return shapes.get(id)
+}
+async function openShape(low=false){
  let token=++shapeID;fit.clear();
  try{
-  let [s,b]=await Promise.all([get('form'+shape+'.json'),get('form'+shape+'.bin',true)]);
+  let [s,b]=await shapePack(shape,low);
   if(token!==shapeID)return;shapeData=s;s.xyz=new Int16Array(b);
   s.colors=Array.from({length:s.n},(_,i)=>{
    const [x,y,z]=[0,1,2].map(k=>s.xyz[3*i+k]/20000);
    return 'hsl('+((225-145*y+110*x+80*z+shape*46)%360)+',80%,'+clamp(49+z*20+y*6,36,62)+'%)'
   });
   fit.set(73,12,true,9)
- }catch(e){q('#fitTime output').textContent='Select to retry'}
+ }catch(e){if(token===shapeID){shapeID=0;q('#fitTime output').textContent='Select to retry'}}
 }
 tabs($('fitCases'),['Jellyfish','Trefoil knot','Bloom'],i=>{shape=i;centerFit();openShape()});
 tabs($('fitBudget'),['1 step','4 steps'],i=>{steps=i;fit.refresh()});
-watch($('fit'),on=>{if(on)openShape()},'300px',true);
+ahead(hero,()=>{if(!shapeID)openShape(true)})
+ahead($('shared-motion'),async()=>{await shapePack(1,true);await shapePack(2,true)})
+watch($('fit'),()=>{if(!shapeID)openShape()},'1000px',true);
 const original=q('.hero'),holder=$('heroSpace'),viewer=q('[data-studio="0"]'),pin=document.createComment('trajectory viewer');
 viewer.before(pin);
 function orbitHero(yes){

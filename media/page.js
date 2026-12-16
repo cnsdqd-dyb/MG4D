@@ -1,8 +1,19 @@
 ﻿const $=id=>document.getElementById(id)
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches
 function watch(el,fn,margin='0px',once=false){
- const io=new IntersectionObserver(a=>{for(const e of a){if(e.isIntersecting&&once)io.disconnect();fn(e.isIntersecting)}},{rootMargin:margin})
+ const io=new IntersectionObserver(a=>{for(const e of a){if(once&&!e.isIntersecting)continue;if(once)io.disconnect();fn(e.isIntersecting)}},{rootMargin:margin})
  io.observe(el)
+}
+// Warm the next section while the current one is being read. Keep direct
+// navigation independent of this path on slow or metered connections.
+const readAhead=!navigator.connection?.saveData&&!/2g/.test(navigator.connection?.effectiveType||'')
+function ahead(el,fn){
+ if(!readAhead)return
+ watch(el,()=>{
+   const run=()=>Promise.resolve().then(fn).catch(()=>{})
+   if(window.requestIdleCallback)requestIdleCallback(run,{timeout:700})
+   else setTimeout(run,80)
+ },'0px',true)
 }
 function start(v){v.play().catch(()=>{})}
 function bind(v){
@@ -49,21 +60,55 @@ for(const b of $('gallery').children)b.onclick=()=>{
  picked=b.dataset.scene;showK()
 }
 const scripts={}
-function load(name){
+function load(name,low=false){
  return scripts[name]??=new Promise((yes,no)=>{
-    const s=document.createElement('script');s.src='media/'+name+'.js'+(name==='viewer'?'?v=shared2':'');s.onload=yes;s.onerror=no;document.head.appendChild(s)
+    const s=document.createElement('script');if(low)s.fetchPriority='low';s.src='media/'+name+'.js'+(name==='viewer'?'?v=ahead1':'');s.onload=yes;s.onerror=()=>{delete scripts[name];s.remove();no(Error(name))};document.head.appendChild(s)
  })
 }
-for(let host of document.querySelectorAll('[data-studio]')){
- watch(host,async on=>{
-   if(!on)return
-   const slot=+host.dataset.studio
-   try{
-      await Promise.all([load('viewer'),slot===0?Promise.resolve():load(slot===2?'benchdata':'basis')])
-      await mount(host,slot)
-   }catch(err){host.dataset.mounted='failed';host.textContent='Unable to open visualization.';console.error(err)}
- },'620px',true)
+const sceneRequests=new Map()
+function sceneInfo(name,low=false){
+ if(!sceneRequests.has(name))sceneRequests.set(name,fetch('media/shared/'+name+'.json',{priority:low?'low':'auto'})
+   .then(r=>{if(!r.ok)throw Error(name);return r.json()})
+   .catch(e=>{sceneRequests.delete(name);throw e}))
+ return sceneRequests.get(name)
 }
+let fieldRequest
+function getField(low){
+ return fieldRequest??=fetch('media/field-v1.bin',{priority:low?'low':'auto'}).then(r=>{
+  if(!r.ok)throw Error('Update field')
+  return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()
+ }).catch(e=>{fieldRequest=null;throw e})
+}
+const studios=[...document.querySelectorAll('[data-studio]')]
+for(const host of studios){
+ const slot=+host.dataset.studio
+ let job
+ async function prepare(low){
+   const resources=slot===0?sceneInfo('vrheadset',low):slot===1?getField(low):load('benchdata',low)
+   const [,payload]=await Promise.all([load('viewer',low),resources])
+   await mount(host,slot,slot===1?payload:null)
+ }
+ function open(low=false){
+   return job??=prepare(low).catch(e=>{
+     job=null
+     if(host.shadowRoot)host.shadowRoot.replaceChildren()
+     throw e
+   })
+ }
+ ahead([hero,$('lab'),$('shared-motion')][slot],()=>open(true))
+ watch(host,async()=>{
+   try{await open()}catch(err){
+     try{await open()}catch(e){host.dataset.mounted='failed';host.textContent='Unable to open visualization.';console.error(e)}
+   }
+ },'950px',true)
+}
+// Let the browser buffer the gallery without playing it offscreen.
+const galleryClips=[...document.querySelectorAll('#six video[data-url]')]
+function buffer(v){
+ if(!v.getAttribute('src')){v.preload='auto';v.src=v.dataset.url}
+}
+ahead($('fit'),()=>buffer($('k')))
+ahead(studios[1],()=>galleryClips.forEach(buffer))
 function demo(app,j){
  const article=document.createElement('article');article.id='application'+j
 
@@ -95,10 +140,10 @@ function demo(app,j){
     if(!cache.has(f)){let im=new Image();im.src=f;cache.set(f,im)}
     return cache.get(f)
  }
- async function show(){
+ async function show(low=false){
     article.dataset.busy="yes";const job=++run,scene=app.scenes[id],slot=frame
     const cols=[['ref','Reference'],['base','Base'],['ours','Ours']]
-    await load(scene.pack)
+    try{await load(scene.pack,low)}catch(err){if(job===run)delete article.dataset.busy;throw err}
     if(job!==run)return
     const arr=cols.map(([m])=>img(window[scene.pack][m][slot]))
     await Promise.all(arr.map(v=>v.decode()))
@@ -142,7 +187,9 @@ function demo(app,j){
  btn.onclick=()=>{paused=!paused;sync()}
  slider.oninput=()=>{paused=true;sync();frame=+slider.value;show()}
  q('.transport button:last-child').onclick=()=>{custom=null;show()}
- watch(article,on=>{if(on)show()},'500px',true)
+ const prime=()=>{if(!article.dataset.busy&&!article.dataset.ready)return show(true)}
+ ahead(studios[1],prime)
+ watch(article,prime,'1200px',true)
  watch(article,on=>{active=on;sync()})
 }
 load('samples').then(()=>examples.forEach(demo))
