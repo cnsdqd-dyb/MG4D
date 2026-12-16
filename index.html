@@ -9,7 +9,7 @@
 <link rel="icon" href="data:,">
 <script src="media/page.js?v=compare3" defer></script>
 <link rel="stylesheet" href="media/lab.css?v=full2">
-<script src="media/lab.js?v=full2" defer></script>
+<script src="media/lab.js?v=compare-orbit1" defer></script>
 <link rel="stylesheet" href="media/pareto.css?v=compare3">
 <script defer src="media/pareto.js?v=compare3"></script>
 </head>
@@ -24,13 +24,13 @@
 </header>
 <section id="lab">
 <h2>Motion in 3D</h2>
-<p>Follow the motion of individual Gaussians, then see what their anchors share. Each loop lasts three seconds at 1×. Hover over a view to bring it to the center, then drag to orbit. Move away to restore the grid.</p>
+<p>Compare the same frame as the divider sweeps across each view and back. The camera alternates between a fixed view and an orbit every two loops. Hover to enlarge a view, then drag to orbit. Choose Motion to explore Gaussians and their anchors.</p>
 <div class="wallControls">
 <div class="switch" id="wallMode" aria-label="Viewing mode"></div>
-<div id="layerOptions"><div id="layers" class="switch" aria-label="Motion level"></div><label><input type="checkbox" id="alternate" checked> Alternate</label></div>
-<div id="peers" hidden><label for="against">Compare with</label><select id="against"></select><label id="startup" hidden><input type="checkbox" id="includeFirst"> Include first update</label></div>
+<div id="layerOptions" hidden><div id="layers" class="switch" aria-label="Motion level"></div><label><input type="checkbox" id="alternate" checked> Alternate</label></div>
+<div id="peers"><label for="against">Compare with</label><select id="against"></select><label id="startup" hidden><input type="checkbox" id="includeFirst"> Include first update</label></div>
 </div>
-<div class="wall" id="wall" data-mode="0" data-level="1"></div>
+<div class="wall" id="wall" data-mode="1" data-level="1"></div>
 <div class="transport" id="wallTime"><button id="wallPlay" aria-label="Play or pause motion">Ⅱ</button><input type="range" id="wallBar" min="0" max="89" value="0" aria-label="Position in the loop"><output id="wallCount"></output><button id="wallSpeed" aria-label="Change playback speed">1×</button><button id="sharp" aria-label="Use original 640 pixel tiles" title="Original 640 × 640 frames" aria-pressed="true">640 px</button><button id="orbitAll" aria-pressed="false">Auto orbit</button><button id="wallReset">Reset views</button><button id="wallWide" aria-pressed="false" title="Expand the grid horizontally">Wide view</button></div>
 <figcaption id="wallHelp"></figcaption><div id="wallStatus" role="status" aria-live="polite"></div>
 <details id="bench"><summary>Compare all methods and inspect timings</summary>

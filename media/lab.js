@@ -9,7 +9,7 @@ function tabs(elem,labels,cb){
 }
 const wall=$('wall'),ids=Object.keys(scenes),base=path+'wall/';
 const labels=['Motion','Compare','Simulated time'],short=['L1 · Gaussians','L2 · Anchors'];
-let mode=0,peer='hi',cold=false,level=0,playing=!reduce,speed=1,phase=0,visible=false,booted=false,version=0,meta,tracks,active=[],asked=-1,shown=-1,last=0,redraw=true,requestedMode=0;
+let mode=1,peer='hi',cold=false,level=0,playing=!reduce,speed=1,phase=0,visible=false,booted=false,version=0,meta,tracks,active=[],asked=-1,shown=-1,last=0,redraw=true,requestedMode=1;
 let memory=new Map(),files=new Map();
 const fixed=n=>n.toFixed(2);
 const fetchOne=(url,type,low=false)=>{
@@ -121,16 +121,56 @@ function rotate(o){
  Promise.all([cloud(o,'mg'),cloud(o,key)]).then(()=>{if(o.token===token){o.tip.textContent='';redraw=true}})
  .catch(()=>{if(o.token===token)o.tip.textContent='Drag to retry'})
 }
+// In Compare, alternate two fixed loops with two gently orbiting loops.
+let tourTime=0,touring=false,orbitOverride=false,preparing=false;
+const autoTour=()=>mode===1&&peer!=='ref'&&!reduce&&!navigator.connection?.saveData&&!orbitOverride;
+function warmTour(){
+ if(!visible||!playing||!autoTour()||preparing||!active.length)return;
+ preparing=true;
+ const key=peer;
+ // Limit concurrent transfers so the visible comparison always loads first.
+ (async()=>{
+  for(const o of tiles){
+   if(!visible||!playing||!autoTour()||peer!==key)return;
+   await Promise.all([cloud(o,'mg'),cloud(o,key)])
+  }
+ })().catch(()=>{}).finally(()=>{preparing=false;if(peer!==key)warmTour()})
+}
+function setTour(on){
+ touring=on;
+ if(!orbitOverride)$('orbitAll').setAttribute('aria-pressed',on);
+ for(const o of tiles){
+  if(on&&!o.rotate&&!o.down)o.tour=true;
+  if(!on&&o.tour){o.tour=false;o.yaw=0}
+ }
+ redraw=true
+}
+function advanceTour(ms){
+ if(!autoTour())return;
+ tourTime+=ms;
+ if(tourTime>=6000){
+  tourTime%=6000;
+  const ready=tiles.every(o=>o.cloud.mg&&o.cloud[peer]);
+  setTour(!touring&&ready);
+  if(!ready)warmTour()
+ }
+ if(touring)for(const o of tiles)if(o.tour)o.yaw=.68*Math.sin(tourTime*Math.PI/3000)
+}
+function takeCamera(o){
+ if(o.tour){o.tour=false;o.rotate=true}
+ o.auto=false
+}
 function home(o){
- o.auto=false;
+ o.auto=o.tour=false;
  o.token++;o.yaw=o.pitch=0;o.zoom=1;o.rotate=false;o.tip.textContent='';redraw=true
 }
 for(let o of tiles){
  const c=o.c,ratio=e=>{const b=c.getBoundingClientRect();return clamp((e.clientX-b.left)/b.width,.01,.99)};
  c.onpointerenter=e=>{if(e.pointerType==='mouse'&&performance.now()>=settleUntil)o.hover=ratio(e)};
  c.onpointerdown=e=>{
-  if(e.button!==0)return;o.auto=false;
+  if(e.button!==0)return;
   const slide=mode&&(e.pointerType!=='mouse'&&Math.abs(ratio(e)-o.cut)<.13||e.shiftKey);
+  if(!slide)takeCamera(o);
   o.down={box:c.getBoundingClientRect(),x:e.clientX,y:e.clientY,yaw:o.yaw,pitch:o.pitch,slide};o.hover=slide?ratio(e):o.cut;c.setPointerCapture(e.pointerId)
  };
  c.onpointermove=e=>{
@@ -144,18 +184,24 @@ for(let o of tiles){
  c.onpointercancel=()=>{o.down=null;o.hover=null};
  c.onpointerleave=()=>{if(!o.down){o.hover=null;o.tip.textContent=o.rotate?o.tip.textContent:''}};
  c.ondblclick=()=>home(o);
- c.onkeydown=e=>{o.auto=false;if(e.key==='Home'||e.key==='Escape')home(o);else if(['ArrowRight','ArrowLeft'].includes(e.key)){rotate(o);o.yaw+=e.key==='ArrowRight'?.2:-.2;redraw=true}else return;e.preventDefault()};
- c.addEventListener('wheel',e=>{if(!e.shiftKey)return;e.preventDefault();rotate(o);o.zoom=clamp(o.zoom*Math.exp(-e.deltaY*.002),.65,2.3);redraw=true},{passive:false})
+ c.onkeydown=e=>{takeCamera(o);if(e.key==='Home'||e.key==='Escape')home(o);else if(['ArrowRight','ArrowLeft'].includes(e.key)){rotate(o);o.yaw+=e.key==='ArrowRight'?.2:-.2;redraw=true}else return;e.preventDefault()};
+ c.addEventListener('wheel',e=>{if(!e.shiftKey)return;e.preventDefault();takeCamera(o);rotate(o);o.zoom=clamp(o.zoom*Math.exp(-e.deltaY*.002),.65,2.3);redraw=true},{passive:false})
 }
 function toggleOrbit(on){
  $('orbitAll').setAttribute('aria-pressed',on);
  for(let o of tiles){
-  if(on){o.auto=true;rotate(o)}
+  if(on){o.tour=false;o.auto=true;rotate(o)}
   else if(o.auto)home(o)
  }
 }
-$('orbitAll').onclick=()=>toggleOrbit($('orbitAll').getAttribute('aria-pressed')!=='true');
-$('wallReset').onclick=()=>{spotlight(null);toggleOrbit(false);tiles.forEach(home)};
+$('orbitAll').onclick=()=>{
+ const on=$('orbitAll').getAttribute('aria-pressed')!=='true';
+ orbitOverride=true;setTour(false);toggleOrbit(on)
+};
+$('wallReset').onclick=()=>{
+ spotlight(null);orbitOverride=false;toggleOrbit(false);tiles.forEach(home);
+ tourTime=0;setTour(false);warmTour()
+};
 function configure(){
  const sim=requestedMode===2;
  $('layerOptions').hidden=requestedMode!==0;$('peers').hidden=!requestedMode;$('startup').hidden=!sim;
@@ -169,6 +215,7 @@ function setLayer(i){
 }
 for(let [key,name] of Object.entries({...methods,ref:'Reference'}))if(key!=='mg')$('against').add(new Option(name,key));
 tabs($('wallMode'),labels,i=>{requestedMode=i;configure()});
+$('wallMode').children[1].click();
 tabs($('layers'),short,i=>{setLayer(i);phase=0;syncMovie()});
 $('against').onchange=configure;$('includeFirst').onchange=configure;
 function showTable(){
@@ -195,9 +242,11 @@ async function swap(){
   const [movies,info,coords]=await Promise.all([Promise.all(keys.map(k=>movie(k))),fetchOne('meta.json','json'),fetchOne('trails.bin','arrayBuffer')]);
   if(token!==version)return;
   for(const v of active)v.pause();
+  setTour(false);tourTime=0;review=0;
+  for(const o of tiles)if(o.hover===null)o.cut=.11;
   meta=info;tracks=new Uint32Array(coords);active=movies;mode=which;peer=m;cold=c;wall.dataset.mode=mode;asked=shown=-1;
   wall.dataset.method=m;wall.dataset.source=movies[0].videoHeight/3;syncMovie();
-  if(peer==='ref'&&mode)toggleOrbit(false);
+  if(peer==='ref'&&mode){toggleOrbit(false);orbitOverride=false}
   $('orbitAll').disabled=peer==='ref'&&!!mode;
   for(let [key,value] of memory)if(memory.size>4&&!keys.includes(key)){
    memory.delete(key);value.then(v=>{v.pause();URL.revokeObjectURL(v.src);v.removeAttribute('src');v.load()}).catch(()=>{})
@@ -209,7 +258,7 @@ async function swap(){
     if(o.rotate){if(peer==='ref'&&mode)home(o);else rotate(o)}
   }
   $('wallHelp').textContent=['Hover or tap to enlarge · Drag to orbit · Double-click to reset the camera.','Matched frames · Mean foreground PSNR · Hover to compare. Drag to orbit. On touchscreens, drag the line.','Each pair shares a measured clock, replayed in one loop. The faster method holds its final frame.'][mode];
-  $('wallStatus').textContent='';redraw=true;showTable();
+  $('wallStatus').textContent='';redraw=true;showTable();warmTour();
   if(!navigator.connection?.saveData){
    const next=mode===0?'hi':mode===1&&peer!=='ref'?timedKey(peer,c):null;
    if(mode===1&&navigator.connection?.effectiveType!=='2g'){
@@ -229,7 +278,7 @@ async function swap(){
  }finally{clearTimeout(wait)}
 }
 watch($('lab'),on=>{if(on&&!booted){booted=true;swap()}},'420px',true);
-watch($('lab'),on=>{visible=on;if(!on)spotlight(null);last=performance.now();redraw=true;syncMovie()});
+watch($('lab'),on=>{visible=on;if(!on)spotlight(null);else warmTour();last=performance.now();redraw=true;syncMovie()});
 // Project moving centers and trail samples with a separate camera for each tile.
 const points=document.createElement('canvas'),screen=points.getContext('2d'),temp=[0,0,0];
 let depth,image,rgba;
@@ -298,7 +347,7 @@ function paint(o,j){
   o.info[0].textContent=peer==='ref'?'':fixed(d[peer].fg)+' dB';o.info[1].textContent=fixed(d.mg.fg)+' dB'
  }
  o.scale=Math.min(w,size);
- const project=view(o),orbit=o.rotate&&o.cloud.mg&&o.cloud[cameraKey()];
+ const project=view(o),orbit=(o.rotate||o.tour)&&o.cloud.mg&&o.cloud[cameraKey()];
  c.fillStyle='#f8f8f8';c.fillRect(0,0,w,size);
  function side(key,t,ours){
   if(orbit){drawPoints(o,key,t,project);return}
@@ -313,53 +362,65 @@ function paint(o,j){
   o.el.style.setProperty('--cut',(100*o.cut).toFixed(2)+'%')
  }
 }
-function swipe(x){
- const r=(x+.17)%1,z=clamp((Math.min(r,1-r)-.085)/.33,0,1);return .11+.78*z*z*(3-2*z)
+// Hold MG4D in motion, compare both sides of one frozen frame, then resume.
+const holdMs=2000,wipeMs=1350,cycleMs=2*(holdMs+wipeMs);
+let review=0;
+function swipe(){
+ const x=clamp(Math.min(review-holdMs,cycleMs-review)/wipeMs,0,1);
+ return .11+.78*x*x*(3-2*x)
 }
 function syncMovie(){
  if(!active.length)return;
  const v=active[0];v.at=-1;
- if(mode===1||!playing||!visible){v.pause();return}
+ if(mode||!playing||!visible){v.pause();return}
  v.playbackRate=speed;v.currentTime=phase*3;
  v.play().catch(()=>{if(active[0]===v&&visible&&v.paused)v.blocked=true})
 }
 function play(on){
- playing=on;syncMovie();$('wallPlay').textContent=on?'Ⅱ':'▶';last=performance.now()
+ playing=on;syncMovie();if(on)warmTour();$('wallPlay').textContent=on?'Ⅱ':'▶';last=performance.now()
 }
 $('wallPlay').onclick=()=>play(!playing);
-$('wallBar').oninput=e=>{play(false);phase=+e.target.value/90;redraw=true};
+$('wallBar').oninput=e=>{play(false);review=0;phase=+e.target.value/90;redraw=true};
 $('wallSpeed').onclick=e=>{speed=speed===1?.5:speed===.5?.25:1;e.target.textContent=speed+'×';if(active[0])active[0].playbackRate=speed};
 play(playing);
 function tick(now){
  requestAnimationFrame(tick);
- let dt=Math.min(110,now-last);last=now;
+ const dt=clamp(now-last,0,110);last=now;
  if(!visible||!active.length)return;
- const native=playing&&mode!==1&&!active[0].blocked;
+ const native=playing&&!mode&&!active[0].blocked;
+ if(mode&&playing&&shown>=0&&!reduce)review=(review+dt)%cycleMs;
+ const frozen=mode&&playing&&review>=holdMs;
+ const advance=playing&&!frozen&&shown>=0;
+ if(advance)advanceTour(dt*speed);
  if(native){
   const v=active[0],p=v.currentTime/3;
   if(!mode&&phase>.8&&p<.2&&$('alternate').checked)setLayer(1-level);
   phase=p;asked=Math.min(89,Math.floor(phase*90))
- }else if(playing&&asked>=0){
+ }else if(advance){
   phase+=dt*speed/3000;
   if(phase>=1){phase%=1;if(!mode&&$('alternate').checked)setLayer(1-level)}
  }
  const target=Math.min(89,Math.floor(phase*90));
  const complete=active.every(v=>v.readyState>=2&&!v.seeking);
- if(complete&&asked!==shown&&asked>=0){
+ if(!frozen&&complete&&asked!==shown&&asked>=0){
    active.forEach(storeFrame);shown=asked;redraw=true;
    $('wallBar').value=shown;$('wallCount').textContent=(shown/30).toFixed(1)+' s';
    for(const o of tiles)if(o.el.firstChild.nextSibling?.tagName==='IMG')o.el.querySelector('img').remove()
  }
- if(!native&&complete&&asked!==target){
+ if(!native&&!frozen&&complete&&asked!==target){
   asked=target;
   for(const v of active)if(v.at!==asked){v.currentTime=(asked+.15)/30;v.at=asked}
  }
  if(shown<0)return;
  for(const o of tiles){
-  const desired=o.hover??swipe(phase),prior=o.cut;
-  if(mode)o.cut=o.hover===null?prior+(desired-prior)*Math.min(1,dt*.022):desired;
-  if(o.auto&&playing&&o.cloud[cameraKey()])o.yaw+=dt*.0006*speed;
-  if(redraw||Math.abs(prior-o.cut)>.00015||(o.auto&&playing))paint(o,shown)
+  const desired=o.hover??swipe(),prior=o.cut;
+  if(mode){
+   if(o.hover!==null)o.returning=true;
+   if(o.returning&&o.hover===null&&Math.abs(desired-prior)<.003)o.returning=false;
+   o.cut=o.returning&&o.hover===null?prior+(desired-prior)*Math.min(1,dt*.022):desired
+  }
+  if(o.auto&&advance&&o.cloud[cameraKey()])o.yaw+=dt*.0006*speed;
+  if(redraw||Math.abs(prior-o.cut)>.00015||((o.auto||o.tour)&&advance))paint(o,shown)
  }
  redraw=false
 }
