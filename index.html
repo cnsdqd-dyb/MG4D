@@ -12,6 +12,8 @@
 <script src="media/lab.js?v=fitHistory2" defer></script>
 <link rel="stylesheet" href="media/pareto.css?v=compare3">
 <script defer src="media/pareto.js?v=compare100b"></script>
+<link rel="stylesheet" href="media/takes.css?v=views1">
+<script defer src="media/takes.js?v=views1"></script>
 </head>
 <body>
 <main>
@@ -172,15 +174,13 @@
 <div id="others"></div>
 </section>
 <section class="chapter" id="outlook" aria-labelledby="outlook-title">
-<h2 id="outlook-title">What could faster updates enable?</h2>
-<p>Once a scene is initialized, each update can serve many viewpoints. These four ideas use examples from our reconstructions to illustrate possible workflows.</p>
-<div class="outlook-grid">
-<article><img src="media/outlook/trails.webp" loading="lazy" width="560" height="500" alt="Tennis player with colored paths tracing the racket swing"><h3>Sports replay</h3><p>Pause at contact and move around the player. A replay system could try several camera paths from one reconstructed rally.</p></article>
-<article><img src="media/outlook/studio.webp" loading="lazy" width="560" height="500" alt="Two cameras framing a performer as he lifts a box"><h3>Virtual production</h3><p>Between takes, check a new camera angle. Does the box hide the actor’s hand at the moment of the lift?</p></article>
-<article><img src="media/outlook/capture.webp" loading="lazy" width="560" height="500" alt="Orbiting cameras around a reconstructed performer juggling"><h3>Performer capture</h3><p>Inspect a gesture from the side while the performer is still on stage. Watch for drift in the shoulders as the hands move.</p></article>
-<article><img src="media/outlook/spatial.webp" loading="lazy" width="560" height="500" alt="Two reconstructed players exchanging a basketball"><h3>Spatial video</h3><p>Fit alternate frames for a lighter preview. Check the pass in stereo to see whether the ball stays aligned in both eyes.</p></article>
-</div>
-<figcaption>Prospective applications · Timings above measure scene updates. Live replay latency and stereo playback remain to be tested.</figcaption>
+<h2 id="outlook-title">One performance, many viewpoints</h2>
+<p>Drag across a reconstruction to move the camera. Pause as the batter raises the bat, cut between angles during a lift, or inspect a pass in stereo. Every view shares the same tracked Gaussians at that instant.</p>
+<div id="takes"></div>
+<figcaption>CMU Panoptic · MG4D at <i>K</i> = 25 · Softball shows frames 1–129 (65 moments). Boxes, Juggling and Basketball show frames 1–149 (75 moments each).</figcaption>
+<details><summary>How these views were made</summary>
+<p>We fit 149 updates after the initial frame and render the foreground at every other frame. The player switches between pre-rendered views without further fitting. For Softball, Boxes and Juggling, 24 cameras surround the performer at 15° intervals.</p>
+<p>Basketball uses 12 stereo pairs over a limited arc. Each pair has parallel cameras 0.064 scene units apart. The zero-parallax plane passes through the midpoint between the players. Choose Anaglyph to view the pass with red–cyan glasses.</p></details>
 </section>
 <footer>
 <details><summary>Experiment settings and data</summary>
