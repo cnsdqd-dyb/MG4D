@@ -12,6 +12,8 @@
 <script src="media/lab.js?v=fitHistory2" defer></script>
 <link rel="stylesheet" href="media/pareto.css?v=compare3">
 <script defer src="media/pareto.js?v=compare100c"></script>
+<link rel="stylesheet" href="media/studio.css?v=external1">
+<script defer src="media/studio.js?v=external1"></script>
 </head>
 <body>
 <main>
@@ -170,6 +172,18 @@
 <h2>Downstream applications</h2>
 <p>The principle extends to other reconstruction pipelines. In Learn2Splat, sharing updates lets us replace some expensive learned steps. In StreamSplat, a two-level image grid refines the model’s initial prediction. Click any full image to move all three crops together.</p>
 <div id="others"></div>
+</section>
+<section class="chapter" id="studio" aria-labelledby="studio-title">
+<h2 id="studio-title">Beyond the benchmarks</h2>
+<p>Drag to change the camera, or pause and move around a single moment. Where available, <b>Held-out view</b> shows a camera excluded from the updates.</p>
+<div id="studio-grid"></div>
+<figcaption>Qualitative replays of MG4D at <i>K</i> = 50. Each camera shows the same reconstruction at the selected instant.</figcaption>
+<details><summary>Capture setup and sources</summary>
+<p>For Fan dance and Gymnastics, MG4D uses 11 of 12 synchronized cameras to update the scene. First-frame depth initializes the foreground. An empty-stage image from each camera supplies the static background. The cameras cover a frontal arc.</p>
+<p>The VR sequence uses 15 virtual training views and one held-out view rendered from the VirtualLife dynamic point cloud. MG4D starts from the first point cloud and tracks the motion using rendered images.</p>
+<p>For FlowerDance, the silhouettes from 19 of 20 real cameras define a visual hull at the first frame. MG4D updates the scene from their RGB images. The replay shows 24 virtual views around the performer.</p>
+<p><a href="https://medialab.sjtu.edu.cn/post/free-viewpoint-rgb-d-video-dataset/">SJTU Free Viewpoint RGB-D</a> · <a href="https://doi.org/10.1145/3524273.3532897">S. Guo et al., MMSys 2022</a><br><a href="https://ultravideo.fi/UVG-CWI-DQPC/index.html">UVG-CWI-DQPC, VirtualLife</a> · <a href="https://doi.org/10.1145/3746027.3758263">G. Gautier et al., ACM MM 2025</a><br><a href="https://ultravideo.fi/UVG-GS/index.html">UVG-GS, FlowerDance</a> · <a href="https://doi.org/10.1109/QoMEX69967.2026.11618359">U. Phan et al., QoMEX 2026</a></p>
+</details>
 </section>
 <footer>
 <details><summary>Experiment settings and data</summary>

@@ -1,0 +1,44 @@
+#studio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 34px;margin:27px 0 14px}
+#studio article{margin:0;padding:0;border:0;min-width:0;position:relative;background:white}
+#studio .st-head,#studio .st-line,#studio .st-row,#studio .st-cam,#studio .st-modes{display:flex;align-items:center}
+#studio .st-head,#studio .st-line{justify-content:space-between;gap:6px}
+#studio .st-head{margin:0 0 10px}
+#studio h3{font-size:clamp(19px,1.65vw,23px);line-height:1.3;font-weight:650;letter-spacing:-.032em;margin:0}
+#studio small,#studio .st-pos,#studio .st-frame{color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums}
+#studio .st-view{position:relative;overflow:hidden;aspect-ratio:16/9;cursor:grab;touch-action:pan-y pinch-zoom;user-select:none;border-radius:8px;outline-offset:3px;background:#151820}
+#studio article:is([data-clip=vr],[data-clip=flower]) .st-view{background:white;border:1px solid var(--hair)}
+#studio .st-view:active{cursor:grabbing}
+#studio .st-view canvas,#studio .st-view img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;pointer-events:none}
+#studio .st-status{position:absolute;bottom:10px;left:50%;transform:translate(-50%,0);background:#fff;color:#485970;padding:4px 11px;border-radius:14px;font-size:12px;white-space:nowrap}
+#studio [hidden]{display:none!important}
+#studio .st-line{margin:9px 0 5px}
+#studio button{background:none;color:#44546c;font-size:14px;font-weight:600;line-height:1.25;border:0;margin:0;padding:7px 13px;border-radius:20px;cursor:pointer;white-space:nowrap}
+#studio button:hover:enabled{color:var(--blue);background:#f2f6ff}
+#studio button[aria-pressed=true]{background:#e9f1ff;color:#155aca}
+#studio button:disabled{color:#b5bcc8;cursor:default}
+#studio .st-cam button,#studio .st-zoom,#studio .st-play{display:grid;place-items:center;flex:none;padding:0;width:32px;height:32px}
+#studio button svg{width:19px;height:19px;display:block}
+#studio .st-pos{min-width:60px;text-align:center;white-space:nowrap}
+#studio .st-zoom{position:absolute;right:9px;top:9px;color:#fff;background:#182133a6;border-radius:6px}
+#studio :is([data-clip=vr],[data-clip=flower]) .st-zoom{background:#f1f5fb;color:#385673}
+#studio .st-row{gap:12px}
+#studio .st-play,#studio .st-play:hover:enabled{background:var(--blue);color:#fff}
+#studio .st-play svg{width:15px;height:15px}
+#studio input{margin:0;flex:1;height:32px;min-width:34px;accent-color:var(--blue);cursor:pointer}
+#studio .st-frame{min-width:68px;text-align:right}
+#studio details{margin-top:16px}
+#studio details p{font-size:15px;margin:10px 0}
+#studio details a{color:var(--blue)}
+#studio article.st-open{position:fixed;inset:0;z-index:2000;height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:clamp(12px,2vw,32px) max(4vw,calc((100vw - 1320px)/2));overflow:auto}
+#studio article.st-open .st-view{flex-shrink:1;min-height:115px;width:100%;max-height:calc(100dvh - 155px);background:white}
+#studio article.st-open .st-head,#studio article.st-open .st-line,#studio article.st-open .st-row{flex-shrink:0}
+@media(max-width:760px){#studio-grid{grid-template-columns:1fr;gap:30px}}
+@media(max-width:970px){#studio .st-modes button{font-size:13px;padding:8px 9px}#studio .st-pos{min-width:52px;font-size:12px}}
+@media(max-width:390px){#studio .st-modes button{font-size:12px;padding:8px 7px}#studio .st-pos{min-width:47px}#studio .st-cam button{width:27px}}
+@media(max-width:345px){#studio .st-modes button{padding-inline:5px}#studio .st-line{gap:1px}}
+#studio dialog{border:0;background:white;max-width:none;max-height:none;width:100vw;height:100dvh;margin:0;padding:0}
+#studio dialog::backdrop{background:white}
+body:has(#studio dialog[open]){overflow:hidden}
+#studio article:is([data-clip=vr],[data-clip=flower]) .st-view{aspect-ratio:1.48}
+#studio article.st-open:is([data-clip=vr],[data-clip=flower]) .st-view{aspect-ratio:1}
+@media(max-width:640px){#studio article.st-open{padding-inline:0}#studio .st-open :is(.st-head,.st-row,.st-line){padding-inline:3vw}}
