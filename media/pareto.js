@@ -19,7 +19,7 @@ function parse(text){
  return text.trim().split(/\r?\n/).slice(1).map(line=>{
   const [ds,id,method,k,s,n,region,p,q,ss,lp,images,ms]=line.split(',')
   const key=keyFor(method,k,+s),isOurs=ours.includes(key)
-  const name=method==='3DGS2TR'?'3DGS²-TR':method
+  const name=method==='3DGS2TR'?'3DGS²-TR':method==='NTC'?'3DGStream-NTC':method
   const label=isOurs?'MG4D · '+(key==='fast'?'Fast':'K'+k):name+' · K'+k
   const r={key,ds,id,method,k,label,ours:isOurs,ms:+ms,full:+p,dyn:+q,ssim:+ss,lpips:+lp}
   if(!names[id]||!datasets[ds]||!Number.isFinite(r.full+r.dyn+r.ssim+r.lpips+r.ms)||!+images||!+n)throw Error('Invalid measurement')
@@ -41,7 +41,7 @@ function aggregate(ids){
 function table(){
  const sets=mainSets.map(ds=>aggregate(sceneIds([ds])))
  const k=[25,10,50][tableBudget]
- const keys=tableBudget===3?ours:['Adam'+k,'HiCoM'+k,'3DGS2TR'+k,'Learn2Splat'+k,'C-AdamW'+k,'mg'+k]
+ const keys=tableBudget===3?ours:['Adam'+k,'HiCoM'+k,'3DGS2TR'+k,'Learn2Splat'+k,'C-AdamW'+k,'NTC'+k,'mg'+k]
  const cols=tableMode?['ssim','lpips']:['full','dyn']
  const header=tableMode?['SSIM ↑','LPIPS ↓']:['Full ↑','Dynamic ↑']
  el('cols').innerHTML='<th>Method</th>'+sets.map((_,i)=>header.map(x=>'<th>'+(i===2?x.replace('Dynamic','Foreground'):x)+'</th>').join('')).join('')
@@ -254,14 +254,14 @@ const entrance=new IntersectionObserver(entries=>{
 entrance.observe(plot)
 async function boot(){
  try{
-  const response=await fetch('media/mg4d-scenes.csv?v=compare3')
+  const response=await fetch('media/mg4d-scenes.csv?v=ntc4')
   if(!response.ok)throw Error(response.status)
   data=parse(await response.text())
   if(sceneIds(mainSets).length!==15||sceneIds(['motions']).length!==9)throw Error('Incomplete data')
   for(const id of Object.keys(names)){
    const a=data.filter(r=>r.id===id)
    const methods=new Set(a.map(r=>r.method))
-   if(methods.size!==(a[0].ds==='motions'?10:6)||a.length!==3*methods.size+1)throw Error('Missing method')
+   if(methods.size!==(a[0].ds==='motions'?10:7)||a.length!==3*methods.size+1)throw Error('Missing method')
    for(const method of methods)if(!['10','25','50'].every(k=>a.some(r=>r.method===method&&r.k===k&&r.key!=='fast')))throw Error('Unpaired results')
    if(new Set(a.map(r=>r.key)).size!==a.length||!ours.every(k=>a.some(r=>r.key===k)))throw Error('Incomplete budgets')
   }
