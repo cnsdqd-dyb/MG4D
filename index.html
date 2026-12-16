@@ -12,8 +12,6 @@
 <script src="media/lab.js?v=fitHistory2" defer></script>
 <link rel="stylesheet" href="media/pareto.css?v=compare3">
 <script defer src="media/pareto.js?v=compare100c"></script>
-<link rel="stylesheet" href="media/takes.css?v=views1">
-<script defer src="media/takes.js?v=views1"></script>
 </head>
 <body>
 <main>
@@ -172,15 +170,6 @@
 <h2>Downstream applications</h2>
 <p>The principle extends to other reconstruction pipelines. In Learn2Splat, sharing updates lets us replace some expensive learned steps. In StreamSplat, a two-level image grid refines the model’s initial prediction. Click any full image to move all three crops together.</p>
 <div id="others"></div>
-</section>
-<section class="chapter" id="outlook" aria-labelledby="outlook-title">
-<h2 id="outlook-title">One performance, many viewpoints</h2>
-<p>Drag across a reconstruction to move the camera. Pause as the batter raises the bat, cut between angles during a lift, or inspect a pass in stereo. Every view shares the same tracked Gaussians at that instant.</p>
-<div id="takes"></div>
-<figcaption>CMU Panoptic · MG4D at <i>K</i> = 25 · Softball shows frames 1–129 (65 moments). Boxes, Juggling and Basketball show frames 1–149 (75 moments each).</figcaption>
-<details><summary>How these views were made</summary>
-<p>We fit 149 updates after the initial frame and render the foreground at every other frame. The player switches between pre-rendered views without further fitting. For Softball, Boxes and Juggling, 24 cameras surround the performer at 15° intervals.</p>
-<p>Basketball uses 12 stereo pairs over a limited arc. Each pair has parallel cameras 0.064 scene units apart. The zero-parallax plane passes through the midpoint between the players. Choose Anaglyph to view the pass with red–cyan glasses.</p></details>
 </section>
 <footer>
 <details><summary>Experiment settings and data</summary>
