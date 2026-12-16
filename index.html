@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MG4D · Online 4D Gaussian Splatting</title>
 <meta name="description" content="MG4D shares motion cues across nearby Gaussians. One set of 3D anchors guides both keyframe fitting and motion prediction in online 4D Gaussian Splatting.">
-<link rel="stylesheet" href="media/page.css?v=room6">
+<link rel="stylesheet" href="media/page.css?v=joint7">
 <link rel="icon" href="data:,">
 <script src="media/page.js?v=room6" defer></script>
 <link rel="stylesheet" href="media/lab.css?v=full2">
@@ -60,12 +60,13 @@
 <p>AdamW uses decoupled weight decay. The position-only adaptation of 3DGS²-TR uses the analytic Gauss–Newton diagonal and coordinate-wise Hellinger clipping. L-BFGS uses a fixed initial scale and no line search. MG4D solves for fine and coarse contributions with 40 anchors and four neighbors per point. Each method takes the selected number of steps before the next target frame.</p></details></section>
 <section>
 <h2>How a local correction moves a group</h2>
-<p>On a keyframe, each anchor sums the weighted gradients of its neighbors. A strong signal at an edge can then move points deep inside the object. In this frame of Juggling, each step combines a <b class="cyan">shared correction</b> with an <b class="orange">individual adjustment</b>.</p>
+<p>On a keyframe, each anchor sums the weighted gradients of its neighbors. A strong signal at an edge can then move points deep inside the object. The arrows in Juggling show a <b class="cyan">shared correction</b> and an <b class="orange">individual adjustment</b>. What if both would move a point in the same direction? At each step, MG4D solves for their strengths together at each anchor.</p>
 <div class="visual" data-studio="1" aria-label="Interactive update field"></div>
 <figcaption>Click to compare the same neighborhood over 25 optimization steps. Both views use the same arrow scale.</figcaption>
 <details><summary>How the choice of coordinates shapes the fit</summary>
 <p>Let <i>P</i> interpolate anchor motion to individual Gaussians. Within a keyframe we can write a geometry change as <b>Δx = z<sub>fine</sub> + Pz<sub>coarse</sub></b>. The fine term can express any displacement. The coarse term gives a whole neighborhood a shared direction of motion.</p>
-<p>For a geometry gradient <i>g</i>, the chain rule gives <i>g</i> in the fine coordinates and <i>P</i><sup>T</sup><i>g</i> in the coarse ones. With matching optimizer states and views, MG4D produces the same geometry updates as grouped NAdam in these coordinates. Under a limited step budget, this choice of coordinates favors coherent corrections without adding a smoothness penalty to the loss.</p></details>
+<p>For a geometry gradient <i>g</i>, the chain rule gives <i>g</i> at individual Gaussians and <i>P</i><sup>T</sup><i>g</i> at the anchors. NAdam turns these gradients into two proposals. The shared proposal lets a weakly observed point move with its neighbors, while the individual proposal lets it move independently.</p>
+<p>Each anchor compares the mean individual translation <i>f</i> in its neighborhood with its shared translation <i>c</i>. A local quadratic model accounts for their overlap through <b>‖α<i>f</i> + β<i>c</i>‖²</b>. We solve for nonnegative α and β together. Each Gaussian interpolates α to scale its own proposal and receives the weighted sum of the anchors’ β-scaled translations. Rotation retains the base scales.</p></details>
 </section>
 
 <section id="meetroom">
@@ -149,19 +150,19 @@
 <tbody id="numbers"></tbody></table></div>
 <figcaption>N3DV · 6 scenes &nbsp; / &nbsp; MeetRoom · 3 scenes &nbsp; / &nbsp; CMU Panoptic · 6 scenes, four held-out cameras. Bold marks the best value in each column. † We test the HiCoM deformation module and the 3DGStream transformation cache with a fixed Gaussian count.</figcaption>
 <div class="downloads"><a href="media/mg4d-scenes.csv?v=cal5" download>Joint solver and baselines · All scenes ↓</a></div>
-<article>
+<article id="spatial-ablation">
 <h3>Spatial ablation</h3>
-<p>How much does the shared update contribute? With the same velocity initialization and second-moment carryover, the two-level update raises dynamic PSNR from <b>23.83 to 27.16 dB</b>. Two additional levels bring no further gain in this test.</p>
-<div class="overflow"><table aria-label="Spatial ablation"><thead><tr><th>Update rule</th><th>Full PSNR ↑</th><th>Dynamic PSNR ↑</th><th>Time per frame</th></tr></thead><tbody>
-<tr><td>Adam</td><td>31.30</td><td>22.41</td><td>156.6 ms</td></tr>
-<tr><td>NAdam</td><td>31.48</td><td>22.79</td><td>157.2 ms</td></tr>
-<tr><td>+ Second-moment carryover</td><td>31.88</td><td>23.83</td><td>158.2 ms</td></tr>
-<tr><td>+ Two levels (0.5, 1.0)</td><td>32.45</td><td>25.53</td><td>160.4 ms</td></tr>
-<tr class="tint"><td>MG4D · Two levels (0.5, 2.5)</td><td><strong>32.86</strong></td><td><strong>27.16</strong></td><td>160.6 ms</td></tr>
-<tr><td>Four levels · Uniform decay rates</td><td>32.78</td><td>26.75</td><td>161.5 ms</td></tr>
-<tr><td>Four levels · Coarse-to-fine + velocity bounds</td><td>32.72</td><td>26.34</td><td>160.7 ms</td></tr>
+<p>Sharing motion across nearby Gaussians raises dynamic PSNR from <b>23.83 to 27.16 dB</b> with fixed weights. Solving for both translations together gives the best full-image PSNR and LPIPS on these scenes. The fixed two-level update leads by 0.07 dB on dynamic pixels.</p>
+<div class="overflow"><table aria-label="Spatial ablation"><thead><tr><th>Update rule</th><th>Full PSNR ↑</th><th>Dynamic PSNR ↑</th><th>LPIPS ↓</th></tr></thead><tbody>
+<tr><td>Adam</td><td>31.30</td><td>22.41</td><td>0.1092</td></tr>
+<tr><td>NAdam</td><td>31.48</td><td>22.79</td><td>0.1071</td></tr>
+<tr><td>NAdam + moment carryover</td><td>31.88</td><td>23.83</td><td>0.1063</td></tr>
+<tr><td>Four levels · Fixed weights</td><td>32.78</td><td>26.75</td><td>0.0956</td></tr>
+<tr><td>Two levels · Fixed weights</td><td>32.86</td><td><strong>27.16</strong></td><td>0.0951</td></tr>
+</tbody><tbody>
+<tr class="tint"><td>MG4D · Joint translation solve</td><td><strong>32.92</strong></td><td>27.09</td><td><strong>0.0945</strong></td></tr>
 </tbody></table></div>
-<figcaption>Three N3DV scenes · <i>K</i> = 10 · PSNR in dB. This ablation uses fixed level weights and second-moment carryover for the multilevel variants.</figcaption>
+<figcaption>Flame Steak, Cut Roasted Beef and Cook Spinach · <i>K</i> = 10 · 299 frames per scene · PSNR in dB. All multilevel controls carry over second moments. The MG4D row comes from the main benchmark.</figcaption>
 </article></section>
 <section class="chapter">
 <h2>Downstream applications</h2>

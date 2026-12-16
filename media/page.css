@@ -69,3 +69,12 @@ table{width:100%;border-collapse:collapse;text-align:right;font-size:15px;white-
  #mrBar select{font-size:12px;padding:4px}
  #mrFrame{font-size:11px}
 }
+#results #spatial-ablation th{text-align:right}
+#results #spatial-ablation th:first-child{text-align:left}
+#spatial-ablation tbody+tbody td{border-top:2px solid #bed5ef}
+@media(max-width:670px){
+  #results #spatial-ablation table{table-layout:fixed}
+  #results #spatial-ablation :is(th,td){min-width:0;white-space:normal;padding:9px 4px}
+  #results #spatial-ablation :is(th,td):first-child{width:38%}
+  #results #spatial-ablation th:nth-child(3){width:24%}
+}
