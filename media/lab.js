@@ -429,15 +429,16 @@ function driver(section,bar,render){
  const [toggle,replay,plus]=qa('#'+bar+' button'),slider=q('#'+bar+' input'),label=q('#'+bar+' output');
  let visible=false,last=0,playing=!reduce,t=0,end=1,speed=1,ready=false,dirty=false,loop=true;
  function mark(){toggle.textContent=playing?'Ⅱ':'▶'}
- function draw(){if(!ready)return;slider.value=t;label.textContent=render(t);dirty=false}
+ function draw(dt=0){if(!ready)return;slider.value=t;label.textContent=render(t,dt);dirty=false}
  function start(run){playing=run;mark();last=performance.now();if(t>=end&&run)t=0;dirty=true}
  toggle.onclick=()=>start(!playing);
  if(!plus)replay.onclick=()=>{t=0;start(true)};
  slider.oninput=()=>{start(false);t=+slider.value;draw()};
  function tick(now){
    if(visible&&ready){
-     if(playing){t+=clamp(now-last,0,90)*speed/1000;if(t>end){if(loop)t=0;else{t=end;start(false)}}dirty=true}
-     if(dirty)draw()
+     const dt=playing?clamp(now-last,0,90)/1000:0;
+     if(playing){t+=dt*speed;if(t>end){if(loop)t=0;else{t=end;start(false)}}dirty=true}
+     if(dirty)draw(dt)
    }
    last=now;requestAnimationFrame(tick)
  }
@@ -447,16 +448,21 @@ function driver(section,bar,render){
 
 let shape=0,steps=0,shapeData,shapeID=0,yaw=-.25,tilt=.07,zoom=1;
 const fit=driver('fit','fitTime',drawShape),forms=qa('#sculpt canvas');
-function centerFit(){yaw=-.25;tilt=.07;zoom=1;fit.refresh()}
+const fitPointers=new Set(),orbitPeriod=24;
+let orbitFrom=0;
+function holdOrbit(){orbitFrom=performance.now()+1800}
+function centerFit(){yaw=-.25;tilt=.07;zoom=1;holdOrbit();fit.refresh()}
 for(let c of forms){
  let down=null;
- c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);down=[e.clientX,e.clientY,yaw,tilt]};
- c.onpointermove=e=>{if(down){yaw=down[2]+4*(e.clientX-down[0])/c.clientWidth;tilt=clamp(down[3]+3*(e.clientY-down[1])/c.clientHeight,-1.5,1.5);fit.refresh()}};
- c.onlostpointercapture=c.onpointercancel=c.onpointerup=()=>down=null;c.ondblclick=centerFit;
- c.onkeydown=e=>{if(e.key==='Home')centerFit();else if(e.key.startsWith('Arrow')){yaw+=e.key==='ArrowLeft'?-.2:.2;fit.refresh();e.preventDefault()}};
- c.addEventListener('wheel',e=>{if(!e.shiftKey)return;e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.002),.6,2);fit.refresh()},{passive:false})
+ c.onpointerdown=e=>{if(!e.isPrimary)return;c.setPointerCapture(e.pointerId);fitPointers.add(e.pointerId);down=[e.clientX,e.clientY,yaw,tilt]};
+ c.onpointermove=e=>{if(down&&fitPointers.has(e.pointerId)){yaw=down[2]+4*(e.clientX-down[0])/c.clientWidth;tilt=clamp(down[3]+3*(e.clientY-down[1])/c.clientHeight,-1.5,1.5);fit.refresh()}};
+ c.onlostpointercapture=c.onpointercancel=c.onpointerup=e=>{if(fitPointers.delete(e.pointerId)){down=null;holdOrbit()}};c.ondblclick=centerFit;
+ c.onkeydown=e=>{if(e.key==='Home')centerFit();else if(e.key.startsWith('Arrow')){holdOrbit();yaw+=e.key==='ArrowLeft'?-.2:.2;fit.refresh();e.preventDefault()}};
+ c.addEventListener('wheel',e=>{if(!e.shiftKey)return;e.preventDefault();holdOrbit();zoom=clamp(zoom*Math.exp(-e.deltaY*.002),.6,2);fit.refresh()},{passive:false})
 }
-function drawShape(t){
+function drawShape(t,dt){
+ // Advance one shared camera in playback time, independent of target frame wraps.
+ if(dt&&!reduce&&!fitPointers.size&&performance.now()>=orbitFrom)yaw+=2*Math.PI*dt/orbitPeriod;
  const j=Math.min(72,Math.floor(t)),{n,err,xyz,colors}=shapeData;
  const a=Math.cos(yaw),b=Math.sin(yaw),d=Math.sin(tilt),e=Math.cos(tilt);
  function locations(block){
