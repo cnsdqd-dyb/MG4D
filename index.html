@@ -12,8 +12,6 @@
 <script src="media/lab.js?v=fitHistory2" defer></script>
 <link rel="stylesheet" href="media/pareto.css?v=compare3">
 <script defer src="media/pareto.js?v=compare100c"></script>
-<link rel="stylesheet" href="media/resolution.css?v=inputs1">
-<script defer src="media/resolution.js?v=inputs1"></script>
 </head>
 <body>
 <main>
@@ -152,20 +150,6 @@
 <tbody id="numbers"></tbody></table></div>
 <figcaption>N3DV · 6 scenes &nbsp; / &nbsp; MeetRoom · 3 scenes &nbsp; / &nbsp; CMU Panoptic · 6 scenes, four held-out cameras. Bold marks the best value in each column. † We test the HiCoM deformation module and the 3DGStream transformation cache with a fixed Gaussian count.</figcaption>
 <div class="downloads"><a href="media/mg4d-scenes.csv?v=cal5" download>Joint solver and baselines · All scenes ↓</a></div>
-<article id="resolution">
-<h3>Can we track with fewer pixels?</h3>
-<p>After the first frame, we halve the width and height of each incoming view. At <i>K</i> = 25 this gives the tracker roughly one quarter of the RGB samples. With this smaller input, MG4D averages <b>30.26 dB</b> across 15 scenes. It exceeds full-input HiCoM on 12 scenes. The initial Gaussians, cameras and full-resolution test images stay the same.</p>
-<div class="toolbar"><div class="switch" id="rs-metric" role="group" aria-label="Resolution metric"></div><select id="rs-scene" aria-label="Resolution comparison scene"></select></div>
-<div class="overflow">
-<table aria-label="Tracking with lower resolution inputs">
-<thead><tr><th>Tracker</th><th>Full</th><th>Low</th><th>Direct</th><th class="rs-compare">Full vs. low</th></tr></thead>
-<tbody id="rs-rows"></tbody>
-</table>
-</div>
-<figcaption id="rs-score" aria-live="polite"></figcaption>
-<figcaption><b>Full</b> uses the original views. <b>Low</b> area-averages a full-size render to match the smaller input before measuring error. <b>Direct</b> renders on the smaller grid. All three use the same evaluation grid. Bold marks the best tracker in each column.</figcaption>
-<div class="downloads"><a href="media/resolution.csv?v=inputs1" download>Low-resolution inputs · 15 scenes ↓</a></div>
-</article>
 <article id="spatial-ablation">
 <h3>Spatial ablation</h3>
 <p>What does the shared step contribute? With the individual step held at half its usual scale, enabling the shared step raised dynamic PSNR from <b>22.78 to 27.20 dB</b>. At its usual scale, the individual step with moment carryover reached 23.83 dB. MG4D balances both steps at each anchor and gives the best full-image PSNR and LPIPS.</p>
