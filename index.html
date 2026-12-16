@@ -152,17 +152,19 @@
 <div class="downloads"><a href="media/mg4d-scenes.csv?v=cal5" download>Joint solver and baselines · All scenes ↓</a></div>
 <article id="spatial-ablation">
 <h3>Spatial ablation</h3>
-<p>Sharing motion across nearby Gaussians raises dynamic PSNR from <b>23.83 to 27.16 dB</b> with fixed weights. Solving for both translations together gives the best full-image PSNR and LPIPS on these scenes. The fixed two-level update leads by 0.07 dB on dynamic pixels.</p>
+<p>What does the shared step contribute? With the individual step held at half its usual scale, enabling the shared step raised dynamic PSNR from <b>22.78 to 27.20 dB</b>. At its usual scale, the individual step with moment carryover reached 23.83 dB. MG4D balances both steps at each anchor and gives the best full-image PSNR and LPIPS.</p>
 <div class="overflow"><table aria-label="Spatial ablation"><thead><tr><th>Update rule</th><th>Full PSNR ↑</th><th>Dynamic PSNR ↑</th><th>LPIPS ↓</th></tr></thead><tbody>
 <tr><td>Adam</td><td>31.30</td><td>22.41</td><td>0.1092</td></tr>
 <tr><td>NAdam</td><td>31.48</td><td>22.79</td><td>0.1071</td></tr>
 <tr><td>NAdam + moment carryover</td><td>31.88</td><td>23.83</td><td>0.1063</td></tr>
 <tr><td>Four levels · Fixed weights</td><td>32.78</td><td>26.75</td><td>0.0956</td></tr>
-<tr><td>Two levels · Fixed weights</td><td>32.86</td><td><strong>27.16</strong></td><td>0.0951</td></tr>
+</tbody><tbody>
+<tr><td>Half-scale individual step</td><td>31.46</td><td>22.78</td><td>0.1124</td></tr>
+<tr><td>Same step + shared motion</td><td>32.88</td><td><strong>27.20</strong></td><td>0.0951</td></tr>
 </tbody><tbody>
 <tr class="tint"><td>MG4D · Joint translation solve</td><td><strong>32.92</strong></td><td>27.09</td><td><strong>0.0945</strong></td></tr>
 </tbody></table></div>
-<figcaption>Flame Steak, Cut Roasted Beef and Cook Spinach · <i>K</i> = 10 · 299 frames per scene · PSNR in dB. All multilevel controls carry over second moments. The MG4D row comes from the main benchmark.</figcaption>
+<figcaption>Flame Steak, Cut Roasted Beef and Cook Spinach · <i>K</i> = 10 · 299 frames per scene · PSNR in dB. The middle pair uses the same anchors, velocity initialization rule and camera order. The final row comes from the main benchmark.</figcaption>
 </article></section>
 <section class="chapter">
 <h2>Downstream applications</h2>
