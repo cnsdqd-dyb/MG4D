@@ -62,7 +62,7 @@ for(const b of $('gallery').children)b.onclick=()=>{
 const scripts={}
 function load(name,low=false){
  return scripts[name]??=new Promise((yes,no)=>{
-    const s=document.createElement('script');if(low)s.fetchPriority='low';s.src='media/'+name+'.js'+(name==='viewer'?'?v=ahead1':'');s.onload=yes;s.onerror=()=>{delete scripts[name];s.remove();no(Error(name))};document.head.appendChild(s)
+    const s=document.createElement('script');if(low)s.fetchPriority='low';s.src='media/'+name+'.js'+(name==='viewer'?'?v=ahead1':name==='samples'?'?v=ds1216a':'');s.onload=yes;s.onerror=()=>{delete scripts[name];s.remove();no(Error(name))};document.head.appendChild(s)
  })
 }
 const sceneRequests=new Map()
@@ -223,11 +223,11 @@ function demo(app,j){
 
  const H=j?335:447,cw=j?.218:.313,ch=cw*246/H
  const time=ms=>j?'+'+Math.round(ms)+' ms':(ms/1000).toFixed(1)+' s'
- const note=j?'Full PSNR over seven held-out frames · Extra time per clip. Four frames are shown.':'Dynamic PSNR and compute time over all 60 frames.'
+ const note=j?'Full PSNR over seven held-out frames · Four shown. Time is extra refinement per clip.':'Dynamic PSNR and total compute time over 60 frames.'
  article.innerHTML='<h3>'+app.name+'</h3><p>'+app.story+'</p><div class="toolbar"><div class="switch"></div><div class="switch errors"></div></div><div class="comparison"></div><div class="transport"><button aria-label="Pause samples">Ⅱ</button><input type="range" aria-label="'+app.name+' sample" min="0" max="'+(app.ids.length-1)+'" value="0"><output></output><button>Reset crop</button></div><figcaption></figcaption><details><summary>Mean scores and timing</summary><p>'+app.scope+'</p><div class="overflow"><table><thead><tr><th>Method</th><th>Steps</th><th>Full PSNR</th><th>'+app.region+'</th><th>'+app.clock+'</th></tr></thead><tbody></tbody></table></div></details>'
  $('others').appendChild(article)
  const q=s=>article.querySelector(s),btn=q('.transport button'),slider=q('input'),norm=(v,d=2)=>v.toFixed(d)
- let errorMode=!!j
+ let errorMode=true
  let id=0,frame=0,custom=null,active=false,paused=reduce,interval,run=0
  const figures=[0,1,2].map(i=>{
    let f=document.createElement('figure');q('.comparison').appendChild(f)
@@ -272,17 +272,25 @@ function demo(app,j){
         const pixels=ctx.getImageData(0,H+10,596,246)
         if(!i)ref=pixels.data
         else {
-          for(let k=0;k<ref.length;k++)if(k%4!==3)pixels.data[k]=(j?8:4)*Math.abs(pixels.data[k]-ref[k])
+          for(let k=0;k<ref.length;k++)if(k%4!==3)pixels.data[k]=Math.abs(pixels.data[k]-ref[k])
           ctx.putImageData(pixels,0,H+10)
         }
       }
       for(const [w,c] of [[4,'#18273877'],[2,'white']]){
         ctx.lineWidth=w;ctx.strokeStyle=c;ctx.strokeRect(u*596,v*H,cw*596,ch*H)
       }
-      info.innerHTML=i?'<span><b>'+norm(m.psnr)+'</b> dB</span><span>'+time(m.ms)+'</span>':'<span>'+(errorMode?'Reference crop':'Matched crop')+'</span>'
+      if(!i){
+        info.textContent=errorMode?'Reference crop':'Matched crop'
+      }else{
+        const base=scene.metrics.base
+        const gain=m.psnr-base.psnr
+        const delta=base.ms>0&&m.ms>0?'SpeedUp '+norm(base.ms/m.ms)+'×':(gain>0?'+':'')+norm(gain)+' dB'
+        const badge=key==='ours'?'<strong class="scene-gain">'+delta+'</strong>':''
+        info.innerHTML='<span><b>'+norm(m.psnr)+'</b> dB</span><span class="scene-time">'+time(m.ms)+badge+'</span>'
+      }
     }
     slider.value=slot;q('output').textContent='Frame '+app.ids[slot]
-    q('figcaption').textContent=note+(errorMode?' The lower two comparison crops show '+(j?8:4)+'× absolute RGB differences from the displayed reference. Darker means closer.':'')
+    q('figcaption').textContent=note+(errorMode?' Lower crops show absolute RGB differences at 1× from the reference crop. Darker means closer.':'')
     article.dataset.ready='yes';delete article.dataset.busy
  }
  function sync(){
@@ -291,8 +299,8 @@ function demo(app,j){
    if(active&&!paused)interval=setInterval(()=>{if(!article.dataset.ready || article.dataset.busy)return;frame=(frame+1)%app.ids.length;show()},j?800:110)
  }
  group(q('.switch'),app.scenes.map(s=>s.name),i=>{id=i;custom=null;frame=0;cache.clear();show();sync()})
- group(q('.errors'),['Detail',j?'Error × 8':'Error × 4'],i=>{errorMode=!!i;show()})
- if(j)for(let b of q('.errors').children)b.setAttribute('aria-pressed',b===q('.errors').lastChild)
+ group(q('.errors'),['Detail','Error ×1'],i=>{errorMode=!!i;show()})
+ for(let b of q('.errors').children)b.setAttribute('aria-pressed',b===q('.errors').lastChild)
  btn.onclick=()=>{paused=!paused;sync()}
  slider.oninput=()=>{paused=true;sync();frame=+slider.value;show()}
  q('.transport button:last-child').onclick=()=>{custom=null;show()}
