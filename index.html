@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MG4D · Online 4D Gaussian Splatting</title>
 <meta name="description" content="MG4D shares motion cues across nearby Gaussians. One set of 3D anchors guides both keyframe fitting and motion prediction in online 4D Gaussian Splatting.">
-<link rel="stylesheet" href="media/page.css?v=pilot100">
+<link rel="stylesheet" href="media/page.css?v=compare100b">
 <link rel="icon" href="data:,">
 <script src="media/page.js?v=room6" defer></script>
 <link rel="stylesheet" href="media/lab.css?v=full2">
 <script src="media/lab.js?v=fitHistory2" defer></script>
 <link rel="stylesheet" href="media/pareto.css?v=compare3">
-<script defer src="media/pareto.js?v=pilot100"></script>
+<script defer src="media/pareto.js?v=compare100b"></script>
 </head>
 <body>
 <main>
@@ -99,10 +99,10 @@
 
 <section id="pareto" aria-labelledby="pt-title">
 <h2 id="pt-title">The speed–quality frontier</h2>
-<p>How much detail can you recover in one frame? Drag the time limit to see which method gives the best quality. Compare budgets from 10 to 100 training image draws per frame. Choose “MG4D 25 vs. 100” to give the other trackers four times as many draws.</p>
+<p>How much detail can you recover in one frame? Drag the time limit to see which method gives the best quality. All trackers are compared at 10, 25 and 50 training image draws per frame. The dashed baseline curves extend to 100. Choose “MG4D 25 vs. 100” to compare MG4D at 25 draws with longer baseline fits.</p>
 <div class="toolbar">
 <div class="switch" id="pt-set" role="group" aria-label="Benchmark"></div>
-<div class="pt-filters"><select id="pt-scene" aria-label="Scene"></select><select id="pt-k" aria-label="Training views per frame"><option value="all">All budgets</option><option value="10">K = 10</option><option value="25">K = 25</option><option value="50">K = 50</option><option value="100" hidden disabled>K = 100</option><option value="long" disabled hidden>MG4D 25 vs. 100</option></select></div>
+<div class="pt-filters"><select id="pt-scene" aria-label="Scene"></select><select id="pt-k" aria-label="Training views per frame"><option value="all">All budgets</option><option value="10">K = 10</option><option value="25">K = 25</option><option value="50">K = 50</option><option value="100" hidden disabled>Baselines · 100</option><option value="long" disabled hidden>MG4D 25 vs. 100</option></select></div>
 <div class="switch" id="pt-metric" role="group" aria-label="Quality metric"></div>
 </div>
 <div id="pt-body">
@@ -143,7 +143,7 @@
 </section>
 <section id="results">
 <h2>Main results</h2>
-<p>We evaluate the two-level joint solver and six baselines on 15 scenes. Each method starts from the same reconstruction for a given scene. Switch between training budgets or compare all five MG4D settings.</p>
+<p>We evaluate the two-level joint solver and six baselines on 15 scenes. Each method starts from the same reconstruction for a given scene. Switch between training budgets or compare all four MG4D settings.</p>
 <div class="toolbar"><div class="switch" id="pt-table" role="group" aria-label="Table metrics"></div><div class="switch" id="budgets" role="group" aria-label="Step count"></div></div>
 <div class="overflow"><table aria-label="Reconstruction quality by dataset">
 <thead><tr><th></th><th colspan="2">N3DV</th><th colspan="2">MeetRoom</th><th colspan="2">CMU Panoptic</th></tr><tr id="pt-cols"></tr></thead>
@@ -186,7 +186,7 @@
 <details><summary>Experiment settings and data</summary>
 <p>Each timing refers to the stage shown. Playback is a replay of recorded results. Foreground PSNR uses the reference foreground mask. Dynamic PSNR uses the change in RGB from frame zero. Image crops affect the display only.</p>
 <p>Learn2Splat uses the frozen joint checkpoint in a streaming adapter. Timings include anchor setup, optimization and one render. StreamSplat uses a two-level image grid with a geometry learning rate of one quarter of the default. The opening film shows selected K = 50 trajectory segments from Juggling, Basketball and Softball in slow motion. The pass highlights fast-moving trajectories. The full sequences appear in the six-scene gallery.</p>
-<div class="downloads"><a download href="media/mg4d-scenes.csv?v=cal5">Original budgets ↓</a><a download href="media/budget100.csv?v=pilot100">K = 100 ↓</a><a download href="media/updates.csv">Original replay ↓</a><a download href="media/tracking.csv">Original K = 50 ↓</a><a download href="media/transfer.csv">Learn2Splat ↓</a><a download href="media/applications.csv">StreamSplat ↓</a></div>
+<div class="downloads"><a download href="media/mg4d-scenes.csv?v=cal5">Original budgets ↓</a><a download href="media/budget100.csv?v=compare100b">Baselines at K = 100 ↓</a><a download href="media/updates.csv">Original replay ↓</a><a download href="media/tracking.csv">Original K = 50 ↓</a><a download href="media/transfer.csv">Learn2Splat ↓</a><a download href="media/applications.csv">StreamSplat ↓</a></div>
 </details>
 </footer>
 </main>
